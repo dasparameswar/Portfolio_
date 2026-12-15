@@ -7,15 +7,11 @@ import { useEffect, useState } from 'react';
  * show a dash rather than inventing one.
  */
 export default function LiveMetrics() {
-  const [loadMs, setLoadMs] = useState(null);
-  const [fps, setFps] = useState(null);
-
-  useEffect(() => {
+  const [loadMs] = useState(() => {
     const [nav] = performance.getEntriesByType('navigation');
-    if (nav?.domContentLoadedEventEnd) {
-      setLoadMs(Math.max(1, Math.round(nav.domContentLoadedEventEnd)));
-    }
-  }, []);
+    return nav?.domContentLoadedEventEnd ? Math.max(1, Math.round(nav.domContentLoadedEventEnd)) : null;
+  });
+  const [fps, setFps] = useState(null);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

@@ -6,14 +6,14 @@ const CHANNELS = [
   { label: 'Email', value: personalInfo.email, href: `mailto:${personalInfo.email}`, accent: 'var(--amber)' },
   { label: 'Phone', value: personalInfo.phone, href: `tel:${personalInfo.phone.replace(/\s/g, '')}`, accent: 'var(--magenta)' },
   { label: 'GitHub', value: 'dasparameswar', href: personalInfo.github, accent: 'var(--cyan)' },
-  { label: 'LinkedIn', value: 'parameswardas', href: personalInfo.linkedin, accent: 'var(--lime)' },
+  { label: 'LinkedIn', value: 'dasparameswar', href: personalInfo.linkedin, accent: 'var(--lime)' },
 ];
 
 export default function Contact() {
   return (
     <section
       id="contact"
-      className="relative overflow-hidden border-t border-[var(--line)] py-20 text-center md:py-28"
+      className="relative scroll-mt-20 overflow-hidden border-t border-[var(--line)] py-14 text-center md:py-20"
     >
       <span
         aria-hidden="true"

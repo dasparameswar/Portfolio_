@@ -134,174 +134,105 @@ export default function ScheduleMeeting() {
       )}`;
 
   return (
-    <section id="schedule" className="relative border-t border-[var(--line)] py-20 md:py-28">
-      <div className="shell">
-        <p className="kicker">Book a call</p>
-
-        <div className="mt-8 grid gap-x-12 gap-y-10 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <h2 className="text-[length:var(--step-3)]">
-              Pick a slot.
-              <br />
-              <span className="hollow-paper">No forms.</span>
-            </h2>
-
-            <p className="mt-7 max-w-[42ch] text-[var(--paper-2)]">
-              I work these hours around a full-time role, so evenings India time and
-              Saturday mornings are genuinely free. Pick one and it goes straight into
-              your calendar.
-            </p>
-
-            <dl className="mono mt-8 space-y-2 text-[var(--dim)]">
-              <div className="flex justify-between border-b border-[var(--line)] pb-2">
-                <dt>Mon &ndash; Fri</dt>
-                <dd className="text-[var(--paper)]">19:00 &ndash; 22:00 IST</dd>
-              </div>
-              <div className="flex justify-between border-b border-[var(--line)] pb-2">
-                <dt>Saturday</dt>
-                <dd className="text-[var(--paper)]">10:00 &ndash; 14:00 IST</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>Your timezone</dt>
-                <dd className="text-[var(--amber)]">{localZone}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="md:col-span-7">
-            {/* duration */}
-            <fieldset>
-              <legend className="mono uppercase tracking-[0.16em] text-[var(--dim)]">
-                01 · Length
-              </legend>
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                {DURATIONS.map((d) => (
-                  <button
-                    key={d.min}
-                    onClick={() => setDuration(d.min)}
-                    aria-pressed={duration === d.min}
-                    className={`card p-4 text-left ${
-                      duration === d.min
-                        ? 'border-[var(--amber)] bg-[var(--ink-3)]'
-                        : 'hover:border-[var(--line-2)]'
-                    }`}
-                  >
-                    <span className="font-[family-name:var(--display)] text-[length:var(--step-1)] font-extrabold">
-                      {d.label}
-                    </span>
-                    <span className="mono mt-1 block text-[var(--dim)]">{d.note}</span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
-            {/* day */}
-            <fieldset className="mt-9">
-              <legend className="mono uppercase tracking-[0.16em] text-[var(--dim)]">
-                02 · Day
-              </legend>
-              <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
-                {days.map((d) => {
-                  const label = new Date(Date.UTC(d.y, d.m, d.d));
-                  const active = d.key === dayKey;
-                  return (
-                    <button
-                      key={d.key}
-                      onClick={() => { setDayKey(d.key); setSlot(null); }}
-                      aria-pressed={active}
-                      className={`card shrink-0 px-4 py-3 text-center ${
-                        active ? 'border-[var(--cyan)] bg-[var(--ink-3)]' : 'hover:border-[var(--line-2)]'
-                      }`}
-                    >
-                      <span className="mono block text-[var(--dim)]">
-                        {label.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })}
-                      </span>
-                      <span className="figure mt-1 block text-[length:var(--step-1)]">
-                        {d.d}
-                      </span>
-                      <span className="mono block text-[var(--dim)]">
-                        {label.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-
-            {/* time */}
-            <fieldset className="mt-9">
-              <legend className="mono uppercase tracking-[0.16em] text-[var(--dim)]">
-                03 · Time
-              </legend>
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {day?.slots.map((s) => {
-                  const active = slot?.getTime() === s.getTime();
-                  return (
-                    <button
-                      key={s.toISOString()}
-                      onClick={() => setSlot(s)}
-                      aria-pressed={active}
-                      className={`card px-3 py-3 ${
-                        active ? 'border-[var(--magenta)] bg-[var(--ink-3)]' : 'hover:border-[var(--line-2)]'
-                      }`}
-                    >
-                      <span className="figure block text-[length:var(--step-1)]">
-                        {fmtLocal(s)}
-                      </span>
-                      <span className="mono mt-1 block text-[var(--dim)]">
-                        {fmtIST(s)} IST
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-
-            {/* confirm */}
-            <div
-              className={`card mt-9 p-6 transition-opacity ${
-                slot ? 'border-[var(--amber)] opacity-100' : 'opacity-60'
-              }`}
+    <div className="space-y-6">
+      <fieldset>
+        <legend className="step-legend">
+          <span className="step-num">1</span> How long?
+        </legend>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {DURATIONS.map((d) => (
+            <button
+              key={d.min}
+              type="button"
+              onClick={() => setDuration(d.min)}
+              aria-pressed={duration === d.min}
+              className="opt"
             >
-              {slot ? (
-                <>
-                  <p className="mono uppercase tracking-[0.16em] text-[var(--amber)]">
-                    Selected
-                  </p>
-                  <p className="mt-3 font-[family-name:var(--display)] text-[length:var(--step-2)] font-extrabold uppercase leading-tight">
-                    {slot.toLocaleDateString([], {
-                      weekday: 'long', day: 'numeric', month: 'long',
-                    })}
-                  </p>
-                  <p className="mono mt-2 text-[var(--paper-2)]">
-                    {fmtLocal(slot)}&ndash;{fmtLocal(end)} your time ({localZone}) ·{' '}
-                    {fmtIST(slot)} IST · {duration} min
-                  </p>
-
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <a href={gcalUrl} target="_blank" rel="noopener noreferrer" className="btn">
-                      Add to Google Calendar
-                    </a>
-                    <a href={icsHref} download="call-parameswar-das.ics" className="btn-ghost">
-                      Download .ics
-                    </a>
-                    <a href={mailHref} className="btn-ghost">Email instead</a>
-                  </div>
-
-                  <p className="mono mt-5 text-[var(--dim)]">
-                    Adding it to your calendar sends me the invite — I confirm by reply,
-                    usually within a day.
-                  </p>
-                </>
-              ) : (
-                <p className="mono text-[var(--dim)]">
-                  Pick a day and a time above to continue.
-                </p>
-              )}
-            </div>
-          </div>
+              <span className="block font-semibold text-[var(--paper)]">{d.label}</span>
+              <span className="mt-0.5 block text-[0.78rem] text-[var(--dim)]">{d.note}</span>
+            </button>
+          ))}
         </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="step-legend">
+          <span className="step-num">2</span> Which day?
+        </legend>
+        <div className="day-strip mt-3">
+          {days.map((d) => {
+            const label = new Date(Date.UTC(d.y, d.m, d.d));
+            const active = d.key === dayKey;
+            return (
+              <button
+                key={d.key}
+                type="button"
+                onClick={() => {
+                  setDayKey(d.key);
+                  setSlot(null);
+                }}
+                aria-pressed={active}
+                className="opt day-opt"
+              >
+                <span className="block text-[0.75rem] text-[var(--dim)]">
+                  {label.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })}
+                </span>
+                <span className="figure block text-[1.35rem] text-[var(--paper)]">{d.d}</span>
+                <span className="block text-[0.75rem] text-[var(--dim)]">
+                  {label.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="step-legend">
+          <span className="step-num">3</span> What time? <span className="text-[var(--dim)]">Shown in your time, {localZone}</span>
+        </legend>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {day?.slots.map((s) => {
+            const active = slot?.getTime() === s.getTime();
+            return (
+              <button key={s.toISOString()} type="button" onClick={() => setSlot(s)} aria-pressed={active} className="opt">
+                <span className="figure block text-[1.2rem] text-[var(--paper)]">{fmtLocal(s)}</span>
+                <span className="mt-0.5 block text-[0.75rem] text-[var(--dim)]">{fmtIST(s)} IST</span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <div className={`readout ${slot ? 'readout-on' : ''}`} aria-live="polite">
+        {slot ? (
+          <>
+            <p className="text-[0.8rem] text-[var(--dim)]">Your call</p>
+            <p className="mt-1 text-[1.3rem] font-bold text-[var(--paper)] [font-family:var(--display)]">
+              {slot.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}
+            </p>
+            <p className="mt-1 text-[0.88rem] text-[var(--paper-2)]">
+              {fmtLocal(slot)}–{fmtLocal(end)} your time · {fmtIST(slot)} IST · {duration} min
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a href={gcalUrl} target="_blank" rel="noopener noreferrer" className="btn">
+                Add to Google Calendar
+              </a>
+              <a href={icsHref} download="call-parameswar-das.ics" className="btn-ghost">
+                Download .ics
+              </a>
+              <a href={mailHref} className="btn-ghost">
+                Email instead
+              </a>
+            </div>
+            <p className="mt-3 text-[0.78rem] text-[var(--dim)]">
+              Adding it to your calendar sends me the invite. I confirm by reply, usually within a day.
+            </p>
+          </>
+        ) : (
+          <p className="text-[0.88rem] text-[var(--dim)]">Pick a day and a time to see your booking options.</p>
+        )}
       </div>
-    </section>
+    </div>
   );
 }

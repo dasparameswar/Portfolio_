@@ -19,7 +19,7 @@ export default function About() {
       />
       <div className="shell">
         <Reveal>
-          <p className="kicker">About</p>
+          <p className="kicker">Chapter 06 · Story &amp; Ethos</p>
         </Reveal>
 
         <div className="mt-8 grid gap-x-12 gap-y-10 md:grid-cols-12">
@@ -56,27 +56,44 @@ export default function About() {
             </Reveal>
           </div>
 
-          {/* photo, rotated against the grid */}
+          {/* Story milestones + quick facts */}
           <Reveal delay={0.08} className="md:col-span-5">
-            <figure className="rotate-[1.5deg]">
-              <div className="border-2 border-[var(--paper)] bg-[var(--paper)] p-2"
-                   style={{ boxShadow: '12px 12px 0 rgba(53,228,255,.55)' }}>
-                <img
-                  src="/photo.jpg"
-                  alt={`${personalInfo.name}, full-stack developer`}
-                  width="480"
-                  height="600"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full object-cover"
-                  style={{ aspectRatio: '4 / 5' }}
-                />
+            <div className="card space-y-5 p-7">
+              <p className="mono uppercase tracking-[0.16em] text-[var(--amber)]">At a glance</p>
+              <div className="space-y-3 text-[0.94rem] text-[var(--paper-2)]">
+                <div className="flex justify-between gap-4 border-b border-[var(--line)] pb-2.5">
+                  <span className="text-[var(--dim)]">Base</span>
+                  <span>{personalInfo.location} (UTC+5:30)</span>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-[var(--line)] pb-2.5">
+                  <span className="text-[var(--dim)]">Languages</span>
+                  <span>English · Hindi · Odia</span>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-[var(--line)] pb-2.5">
+                  <span className="text-[var(--dim)]">Live Personal</span>
+                  <a href="https://kairosleadss.com" target="_blank" rel="noopener noreferrer" className="text-[var(--cyan)] hover:underline">
+                    kairosleadss.com ↗
+                  </a>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-[var(--line)] pb-2.5">
+                  <span className="text-[var(--dim)]">Edge AI</span>
+                  <a href="https://aurora.kairosleadss.com" target="_blank" rel="noopener noreferrer" className="text-[var(--cyan)] hover:underline">
+                    aurora.kairosleadss.com ↗
+                  </a>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <span className="text-[var(--dim)]">GitHub</span>
+                  <a href={personalInfo.github} target="_blank" rel="noopener noreferrer" className="text-[var(--amber)] hover:underline">
+                    @dasparameswar ↗
+                  </a>
+                </div>
               </div>
-              <figcaption className="mono mt-4 flex justify-between gap-3 text-[var(--dim)]">
-                <span>{personalInfo.location}</span>
-                <span>UTC+5:30</span>
-              </figcaption>
-            </figure>
+              <div className="pt-2">
+                <a href={personalInfo.resumeUrl} target="_blank" rel="noopener noreferrer" className="btn w-full justify-center">
+                  Download Résumé PDF ↗
+                </a>
+              </div>
+            </div>
           </Reveal>
         </div>
       </div>

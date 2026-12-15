@@ -4,11 +4,11 @@ import SplitHeading from '../components/SplitHeading';
 import { skills } from '../data/portfolioData';
 
 const GROUPS = [
-  { key: 'frontend', label: 'Frontend', note: 'Interfaces and rendering performance', accent: 'var(--amber)' },
-  { key: 'backend', label: 'Backend', note: 'APIs, data and retrieval', accent: 'var(--magenta)' },
-  { key: 'mobile', label: 'Mobile', note: 'Cross-platform and native modules', accent: 'var(--cyan)' },
-  { key: 'aiml', label: 'AI / ML', note: 'Model integration and RAG pipelines', accent: 'var(--lime)' },
-  { key: 'devops', label: 'DevOps', note: 'Containers, pipelines and deploys', accent: 'var(--amber)' },
+  { key: 'frontend', label: 'Frontend & 3D', note: 'WebGL, geospatial & UI performance', accent: 'var(--amber)' },
+  { key: 'backend', label: 'Backend & Edge', note: 'APIs, Cloudflare Workers, data & retrieval', accent: 'var(--magenta)' },
+  { key: 'mobile_desktop', label: 'Mobile & Desktop IDEs', note: 'React Native, Electron, Eclipse Theia & Kotlin', accent: 'var(--cyan)' },
+  { key: 'aiml', label: 'AI / ML', note: 'Model routing, RAG & vision pipelines', accent: 'var(--lime)' },
+  { key: 'devops', label: 'DevOps & Infra', note: 'Docker, CI/CD, mail servers & monorepos', accent: 'var(--amber)' },
 ];
 
 export default function Skills() {
@@ -29,7 +29,7 @@ export default function Skills() {
       <div className="shell">
         <Reveal>
           <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <p className="kicker">Stack</p>
+            <p className="kicker">Chapter 05 · Engineering Stack</p>
             <span className="mono tabular-nums text-[var(--dim)]">{total} tools</span>
           </div>
         </Reveal>

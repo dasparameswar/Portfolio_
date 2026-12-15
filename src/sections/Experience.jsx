@@ -18,13 +18,13 @@ export default function Experience() {
       />
       <div className="shell">
         <Reveal>
-          <p className="kicker">Experience</p>
+          <p className="kicker">Chapter 04 · Career Story</p>
         </Reveal>
 
         <Reveal delay={0.05}>
           <SplitHeading
             className="mt-6 text-[length:var(--step-3)]"
-            lines={['Where I have', 'worked.']}
+            lines={['Where I have', 'shipped.']}
           />
         </Reveal>
 
@@ -51,7 +51,10 @@ export default function Experience() {
                   >
                     {job.company}
                   </h3>
-                  <p className="mt-2 text-[var(--paper-2)]">{job.role}</p>
+                  <p className="mt-2 font-semibold text-[var(--paper)]">{job.role}</p>
+                  {job.story && (
+                    <p className="mt-3 text-[0.9rem] leading-relaxed text-[var(--dim)]">{job.story}</p>
+                  )}
                 </div>
 
                 <ul className="md:col-span-8 md:columns-2 md:gap-x-10">
@@ -85,6 +88,13 @@ export default function Experience() {
                   CGPA
                 </span>
               </p>
+              {Array.isArray(education.coursework) && (
+                <ul className="mt-5 flex flex-wrap gap-2 border-t border-[var(--line)] pt-4">
+                  {education.coursework.map((course) => (
+                    <li key={course} className="tag">{course}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           </Reveal>
 

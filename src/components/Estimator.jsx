@@ -1,23 +1,20 @@
 import { useMemo, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import Reveal from './Reveal';
+import { motion as Motion, useReducedMotion } from 'framer-motion';
 import { pricing, personalInfo } from '../data/portfolioData';
 
 /**
  * Ballpark project estimator. Everything derives from pricing.baseINR, so
- * the whole calculator reprices from a single number. The output is stated
- * as a range with an explicit "estimate, not a quote" caveat — an exact
- * figure here would be dishonest before scoping.
+ * the whole calculator reprices from a single number. The output is a range
+ * with an explicit "estimate, not a quote" caveat: an exact figure here would
+ * be dishonest before scoping.
  */
 
 const fmtINR = (n) =>
-  n >= 100000
-    ? `₹${(n / 100000).toFixed(n / 100000 >= 10 ? 0 : 1)}L`
-    : `₹${Math.round(n / 1000)}k`;
+  n >= 100000 ? `₹${(n / 100000).toFixed(n / 100000 >= 10 ? 0 : 1)}L` : `₹${Math.round(n / 1000)}k`;
 
-const fmtUSD = (n) => `$${Math.round(n / 100) * 100}`;
+const fmtUSD = (n) => `$${(Math.round(n / 100) * 100).toLocaleString('en-US')}`;
 
-export default function Estimator() {
+export default function Estimator({ onBookCall }) {
   const reduced = useReducedMotion();
   const [type, setType] = useState(pricing.types[0].id);
   const [scope, setScope] = useState('m');
@@ -27,13 +24,9 @@ export default function Estimator() {
   const result = useMemo(() => {
     const t = pricing.types.find((x) => x.id === type);
     const s = pricing.scopes.find((x) => x.id === scope);
-    const extraHours = pricing.extras
-      .filter((e) => extras.includes(e.id))
-      .reduce((n, e) => n + e.hours, 0);
-
+    const extraHours = pricing.extras.filter((e) => extras.includes(e.id)).reduce((n, e) => n + e.hours, 0);
     const hours = (t.hours * s.mult + extraHours) * (rush ? pricing.rush.mult : 1);
     const mid = hours * pricing.baseINR;
-
     return {
       hours: Math.round(hours),
       low: mid * 0.85,
@@ -42,9 +35,7 @@ export default function Estimator() {
     };
   }, [type, scope, extras, rush]);
 
-  const toggleExtra = (id) =>
-    setExtras((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-
+  const toggleExtra = (id) => setExtras((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const chosenType = pricing.types.find((x) => x.id === type);
 
   const mailHref =
@@ -55,9 +46,7 @@ export default function Estimator() {
         `• Type: ${chosenType.label}\n` +
         `• Scope: ${pricing.scopes.find((x) => x.id === scope).label}\n` +
         `• Add-ons: ${
-          extras.length
-            ? pricing.extras.filter((e) => extras.includes(e.id)).map((e) => e.label).join(', ')
-            : 'none'
+          extras.length ? pricing.extras.filter((e) => extras.includes(e.id)).map((e) => e.label).join(', ') : 'none'
         }\n` +
         `• Timeline: ${rush ? 'rush' : 'standard'}\n` +
         `• Indicative range: ${fmtINR(result.low)}–${fmtINR(result.high)}\n\n` +
@@ -65,176 +54,106 @@ export default function Estimator() {
     )}`;
 
   return (
-    <section id="estimate" className="relative border-t border-[var(--line)] py-20 md:py-28">
-      <div className="shell">
-        <Reveal>
-          <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <p className="kicker">Estimate</p>
-            <span className="mono text-[var(--dim)]">Indicative · not a quote</span>
+    <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="space-y-6">
+        <fieldset>
+          <legend className="step-legend">
+            <span className="step-num">1</span> What are you building?
+          </legend>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {pricing.types.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setType(t.id)}
+                aria-pressed={type === t.id}
+                className="opt"
+              >
+                <span className="block font-semibold text-[var(--paper)]">{t.label}</span>
+                <span className="mt-0.5 block text-[0.78rem] leading-snug text-[var(--dim)]">{t.note}</span>
+              </button>
+            ))}
           </div>
-        </Reveal>
+        </fieldset>
 
-        <Reveal delay={0.05}>
-          <h2 className="mt-6 text-[length:var(--step-3)]">
-            What would it
-            <br />
-            <span className="hollow-paper">cost to build?</span>
-          </h2>
-        </Reveal>
-
-        <Reveal delay={0.1}>
-          <p className="mt-6 max-w-[56ch] text-[var(--paper-2)]">
-            Most developers make you email to find out. Here is the maths I would do
-            anyway — pick roughly what you need and see a real range before we ever talk.
-          </p>
-        </Reveal>
-
-        <div className="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-12">
-          {/* ── controls ── */}
-          <div className="md:col-span-7">
-            <fieldset>
-              <legend className="mono uppercase tracking-[0.16em] text-[var(--dim)]">
-                01 · What are you building
-              </legend>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {pricing.types.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => setType(t.id)}
-                    aria-pressed={type === t.id}
-                    className={`card p-4 text-left ${
-                      type === t.id ? 'border-[var(--amber)] bg-[var(--ink-3)]' : 'hover:border-[var(--line-2)]'
-                    }`}
-                  >
-                    <span className="font-[family-name:var(--display)] text-[0.95rem] font-extrabold uppercase tracking-[-0.02em]">
-                      {t.label}
-                    </span>
-                    <span className="mono mt-1.5 block leading-relaxed text-[var(--dim)]">
-                      {t.note}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset className="mt-9">
-              <legend className="mono uppercase tracking-[0.16em] text-[var(--dim)]">
-                02 · How big
-              </legend>
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                {pricing.scopes.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => setScope(s.id)}
-                    aria-pressed={scope === s.id}
-                    className={`card p-4 text-left ${
-                      scope === s.id ? 'border-[var(--cyan)] bg-[var(--ink-3)]' : 'hover:border-[var(--line-2)]'
-                    }`}
-                  >
-                    <span className="font-[family-name:var(--display)] text-[1.05rem] font-extrabold uppercase">
-                      {s.label}
-                    </span>
-                    <span className="mono mt-1 block text-[var(--dim)]">{s.note}</span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset className="mt-9">
-              <legend className="mono uppercase tracking-[0.16em] text-[var(--dim)]">
-                03 · Anything extra
-              </legend>
-              <div className="mt-4 flex flex-wrap gap-2.5">
-                {pricing.extras.map((e) => {
-                  const on = extras.includes(e.id);
-                  return (
-                    <button
-                      key={e.id}
-                      onClick={() => toggleExtra(e.id)}
-                      aria-pressed={on}
-                      className={`tag transition-colors ${
-                        on
-                          ? 'border-[var(--magenta)] bg-[var(--magenta)] text-[#12000a]'
-                          : 'hover:border-[var(--paper-2)]'
-                      }`}
-                    >
-                      {on ? '✓ ' : '+ '}
-                      {e.label}
-                    </button>
-                  );
-                })}
-                <button
-                  onClick={() => setRush((v) => !v)}
-                  aria-pressed={rush}
-                  className={`tag transition-colors ${
-                    rush
-                      ? 'border-[var(--lime)] bg-[var(--lime)] text-[#0d1400]'
-                      : 'hover:border-[var(--paper-2)]'
-                  }`}
-                >
-                  {rush ? '✓ ' : '+ '}
-                  {pricing.rush.label}
-                </button>
-              </div>
-            </fieldset>
+        <fieldset>
+          <legend className="step-legend">
+            <span className="step-num">2</span> How big?
+          </legend>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {pricing.scopes.map((s) => (
+              <button key={s.id} type="button" onClick={() => setScope(s.id)} aria-pressed={scope === s.id} className="opt">
+                <span className="block font-semibold text-[var(--paper)]">{s.label}</span>
+                <span className="mt-0.5 block text-[0.78rem] text-[var(--dim)]">{s.note}</span>
+              </button>
+            ))}
           </div>
+        </fieldset>
 
-          {/* ── readout ── */}
-          <div className="md:col-span-5">
-            <div className="card sticky top-24 overflow-hidden">
-              <div className="border-b border-[var(--line)] px-6 py-4">
-                <span className="mono uppercase tracking-[0.16em] text-[var(--amber)]">
-                  Indicative range
-                </span>
-              </div>
-
-              <div className="p-6">
-                <motion.p
-                  key={`${result.low}-${result.high}`}
-                  initial={reduced ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.28 }}
-                  className="figure text-[length:var(--step-2)]"
-                >
-                  {fmtINR(result.low)} &ndash; {fmtINR(result.high)}
-                </motion.p>
-                <p className="mono mt-2 text-[var(--dim)]">
-                  ≈ {fmtUSD(result.low * pricing.usdPerINR)} &ndash;{' '}
-                  {fmtUSD(result.high * pricing.usdPerINR)} USD
-                </p>
-
-                <dl className="mono mt-6 space-y-2.5">
-                  <div className="flex justify-between border-b border-[var(--line)] pb-2.5">
-                    <dt className="text-[var(--dim)]">Estimated effort</dt>
-                    <dd className="tabular-nums">{result.hours} hrs</dd>
-                  </div>
-                  <div className="flex justify-between border-b border-[var(--line)] pb-2.5">
-                    <dt className="text-[var(--dim)]">Calendar time</dt>
-                    <dd className="tabular-nums">~{result.weeks} weeks</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-[var(--dim)]">At</dt>
-                    <dd className="tabular-nums">
-                      {pricing.hoursPerWeek} hrs/week
-                    </dd>
-                  </div>
-                </dl>
-
-                <p className="mono mt-6 leading-relaxed text-[var(--dim)]">
-                  Every project includes source code, a walkthrough call and deployment.
-                  This is a starting point for a conversation, not a fixed quote — real
-                  scoping usually moves it either way.
-                </p>
-
-                <div className="mt-6 flex flex-col gap-3">
-                  <a href={mailHref} className="btn justify-center">Send this brief</a>
-                  <a href="#schedule" className="btn-ghost justify-center">Talk it through</a>
-                </div>
-              </div>
-            </div>
+        <fieldset>
+          <legend className="step-legend">
+            <span className="step-num">3</span> Anything extra?
+          </legend>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {pricing.extras.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => toggleExtra(e.id)}
+                aria-pressed={extras.includes(e.id)}
+                className="chip"
+              >
+                {extras.includes(e.id) ? '✓' : '+'} {e.label}
+              </button>
+            ))}
+            <button type="button" onClick={() => setRush((v) => !v)} aria-pressed={rush} className="chip chip-rush">
+              {rush ? '✓' : '+'} {pricing.rush.label}
+            </button>
           </div>
+        </fieldset>
+      </div>
+
+      <div className="readout" aria-live="polite">
+        <p className="text-[0.8rem] text-[var(--dim)]">Indicative range, not a quote</p>
+        <Motion.p
+          key={`${result.low}-${result.high}`}
+          initial={reduced ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="figure mt-2 whitespace-nowrap text-[clamp(1.6rem,1.2rem+0.9vw,2.05rem)] text-[var(--amber)]"
+        >
+          {fmtINR(result.low)} – {fmtINR(result.high)}
+        </Motion.p>
+        <p className="mt-1 text-[0.85rem] text-[var(--paper-2)]">
+          about {fmtUSD(result.low * pricing.usdPerINR)} – {fmtUSD(result.high * pricing.usdPerINR)} USD
+        </p>
+
+        <dl className="kv mt-5">
+          <div>
+            <dt>Effort</dt>
+            <dd className="tabular-nums">{result.hours} hrs</dd>
+          </div>
+          <div>
+            <dt>Calendar time</dt>
+            <dd className="tabular-nums">~{result.weeks} weeks</dd>
+          </div>
+          <div>
+            <dt>Pace</dt>
+            <dd className="tabular-nums">{pricing.hoursPerWeek} hrs/week</dd>
+          </div>
+        </dl>
+
+        <p className="mt-4 text-[0.78rem] leading-relaxed text-[var(--dim)]">
+          Includes source code, a walkthrough call and deployment. Real scoping usually moves it either way.
+        </p>
+
+        <div className="mt-5 flex flex-col gap-2">
+          <a href={mailHref} className="btn justify-center">Email this brief</a>
+          <button type="button" onClick={onBookCall} className="btn-ghost justify-center">
+            Discuss it on a call
+          </button>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

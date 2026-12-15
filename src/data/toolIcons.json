@@ -1,0 +1,102 @@
+{
+ "React.js": [
+  "react"
+ ],
+ "Next.js": [
+  "nextdotjs"
+ ],
+ "TypeScript": [
+  "typescript"
+ ],
+ "Svelte": [
+  "svelte"
+ ],
+ "Three.js / WebGL": [
+  "threedotjs"
+ ],
+ "MapLibre GL": [
+  "maplibre"
+ ],
+ "Tailwind CSS": [
+  "tailwindcss"
+ ],
+ "JavaScript (ES6+)": [
+  "javascript"
+ ],
+ "Node.js": [
+  "nodedotjs"
+ ],
+ "NestJS": [
+  "nestjs"
+ ],
+ "Cloudflare Workers & D1": [
+  "cloudflareworkers",
+  "cloudflare"
+ ],
+ "Python (PySide6)": [
+  "python"
+ ],
+ "Prisma & PostgreSQL": [
+  "prisma",
+  "postgresql"
+ ],
+ "SQLite / op-sqlite": [
+  "sqlite"
+ ],
+ "REST / JMAP / MQTT": [
+  "mqtt"
+ ],
+ "Vector DBs (Pinecone, Chroma)": [],
+ "React Native (Expo)": [
+  "expo"
+ ],
+ "Kotlin (Android)": [
+  "kotlin"
+ ],
+ "Electron (vite / builder)": [
+  "electron"
+ ],
+ "Eclipse Theia / Monaco": [
+  "eclipseide"
+ ],
+ "MediaPipe (60fps Vision)": [
+  "mediapipe"
+ ],
+ "Embedded Git (dugite)": [
+  "git"
+ ],
+ "OpenAI / Gemini APIs": [
+  "googlegemini"
+ ],
+ "Perplexity API": [
+  "perplexity"
+ ],
+ "RAG & Vector Pipelines": [
+  "langchain"
+ ],
+ "TensorFlow.js": [
+  "tensorflow"
+ ],
+ "SearXNG": [
+  "searxng"
+ ],
+ "Docker & Compose": [
+  "docker"
+ ],
+ "GitHub Actions CI/CD": [
+  "githubactions"
+ ],
+ "nginx / Caddy": [
+  "nginx",
+  "caddy"
+ ],
+ "Stalwart Mail (SMTP/IMAP/JMAP)": [],
+ "Linux / PM2": [
+  "linux",
+  "pm2"
+ ],
+ "Lerna / pnpm Monorepos": [
+  "pnpm",
+  "lerna"
+ ]
+}

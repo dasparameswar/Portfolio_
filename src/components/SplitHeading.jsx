@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion as Motion, useReducedMotion } from 'framer-motion';
 
 /**
  * Heading that reveals word by word as it scrolls in. Each word sits in an
@@ -20,7 +20,7 @@ export default function SplitHeading({ lines = [], className = '', hollowFrom = 
               className="inline-block overflow-hidden align-bottom"
               style={{ paddingBottom: '0.06em' }}
             >
-              <motion.span
+              <Motion.span
                 className={`inline-block ${li >= hollowFrom ? 'hollow-paper' : ''}`}
                 initial={reduced ? false : { y: '105%' }}
                 whileInView={reduced ? {} : { y: '0%' }}
@@ -33,7 +33,7 @@ export default function SplitHeading({ lines = [], className = '', hollowFrom = 
               >
                 {word}
                 {wi < line.split(' ').length - 1 ? ' ' : ''}
-              </motion.span>
+              </Motion.span>
             </span>
           ))}
         </span>
