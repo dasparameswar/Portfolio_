@@ -37,9 +37,7 @@ export default function Footer() {
       <div className="shell">
         <div className="footer-capsule liquid">
           <div className="flex items-center gap-3">
-            <span className="wordmark" aria-hidden="true">
-              P<span className="text-[var(--amber)]">/</span>D
-            </span>
+            <img src="/logo/pd-monogram.svg" alt="" width="34" height="34" className="brand-mark" aria-hidden="true" />
             <span>© {new Date().getFullYear()} {personalInfo.name}</span>
           </div>
 

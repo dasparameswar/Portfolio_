@@ -17,8 +17,8 @@ export default function Navbar({ activeAct = 0, onOpenVault }) {
     <nav data-occluder aria-label="Main" className="fixed inset-x-0 top-3 z-50">
       <div className="shell">
         <div className={`nav-capsule liquid ${scrolled ? 'is-scrolled' : ''}`}>
-          <a href="#act-1" className="wordmark pl-2" aria-label="Parameswar Das, back to top">
-            P<span className="text-[var(--amber)]">/</span>D
+          <a href="#act-1" className="wordmark pl-1.5" aria-label="Parameswar Das, back to top">
+            <img src="/logo/pd-monogram.svg" alt="" width="40" height="40" className="brand-mark" />
           </a>
 
           <div className="hidden items-center gap-0.5 md:flex">
