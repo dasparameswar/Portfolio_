@@ -1,30 +1,49 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Primary Meta Tags -->
-    <title>Parameswar Das | Full-Stack Developer</title>
-    <meta name="title" content="Parameswar Das | Full-Stack Developer" />
-    <meta name="description" content="Full-Stack Developer with 3+ years of experience in React.js, React Native, Node.js, and AI/ML Integration. Building scalable web and mobile applications." />
+    <title>Parameswar Das — Full-Stack Developer</title>
+    <meta
+      name="description"
+      content="Full-stack developer in Hyderabad building fast, AI-powered web and mobile products with React, React Native and Node.js. Available for freelance and contract work."
+    />
+    <link rel="canonical" href="https://parameswardas.netlify.app/" />
 
-    <!-- Open Graph / Facebook -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#0b0e12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme: light)" />
+
+    <!-- Self-hosted so the first paint never waits on a font CDN -->
+    <link
+      rel="preload"
+      href="/fonts/archivo-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Parameswar Das | Full-Stack Developer" />
-    <meta property="og:description" content="Full-Stack Developer with 3+ years of experience in React.js, React Native, Node.js, and AI/ML Integration." />
+    <meta property="og:title" content="Parameswar Das — Full-Stack Developer" />
+    <meta
+      property="og:description"
+      content="Full-stack developer building fast, AI-powered web and mobile products. Available for freelance and contract work."
+    />
+    <meta name="twitter:card" content="summary" />
 
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:title" content="Parameswar Das | Full-Stack Developer" />
-    <meta property="twitter:description" content="Full-Stack Developer with 3+ years of experience in React.js, React Native, Node.js, and AI/ML Integration." />
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      // Set the theme before first paint so there is no light/dark flash.
+      (function () {
+        try {
+          var saved = localStorage.getItem('theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

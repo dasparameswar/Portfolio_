@@ -1,257 +1,176 @@
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, Download, ArrowRight, Sparkles } from 'lucide-react';
-import Avatar3D from '../components/Avatar3D';
-import AnimatedButton from '../components/AnimatedButton';
-import { personalInfo } from '../data/portfolioData';
+import { motion, useReducedMotion } from 'framer-motion';
+import { personalInfo, stats, experience } from '../data/portfolioData';
+import Counter from '../components/Counter';
+import Spotlights from '../components/Spotlights';
+import Texture from '../components/Texture';
 
-// Story messages that avatar will say
-const storyMessages = [
-  "Hey there! I'm Parameswar's digital twin! 👋",
-  "I help build amazing web & mobile apps!",
-  "Scroll down to explore my journey...",
-];
+const TICKER =
+  'FULL-STACK DEVELOPER ✦ REACT ✦ REACT NATIVE ✦ NODE.JS ✦ AI INTEGRATION ✦ ';
 
-const Hero = () => {
-  const [displayText, setDisplayText] = useState('');
-  const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
-  const [showMessage, setShowMessage] = useState(true);
-  const [isWaving, setIsWaving] = useState(true);
-  const fullText = personalInfo.title;
+export default function Hero() {
+  const reduced = useReducedMotion();
+  const current = experience.find((e) => e.type === 'current');
 
-  // Typewriter effect
-  useEffect(() => {
-    let index = 0;
-    const timer = setInterval(() => {
-      if (index <= fullText.length) {
-        setDisplayText(fullText.slice(0, index));
-        index++;
-      } else {
-        clearInterval(timer);
-      }
-    }, 100);
-    return () => clearInterval(timer);
-  }, []);
-
-  // Story message rotation
-  useEffect(() => {
-    // Stop waving after first message
-    const waveTimer = setTimeout(() => setIsWaving(false), 3000);
-
-    const messageTimer = setInterval(() => {
-      setShowMessage(false);
-      setTimeout(() => {
-        setCurrentMessageIndex((prev) => (prev + 1) % storyMessages.length);
-        setShowMessage(true);
-      }, 500);
-    }, 5000);
-
-    return () => {
-      clearTimeout(waveTimer);
-      clearInterval(messageTimer);
-    };
-  }, []);
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-        delayChildren: 0.3,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, ease: 'easeOut' },
-    },
-  };
+  const rise = (delay) =>
+    reduced
+      ? {}
+      : {
+          initial: { opacity: 0, y: 26 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.8, delay, ease: [0.22, 0.61, 0.36, 1] },
+        };
 
   return (
-    <section id="home" className="min-h-screen flex items-center justify-center relative overflow-hidden bg-grid">
-      {/* Gradient Overlays */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-[var(--accent-primary)]/20 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2" />
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-[var(--accent-secondary)]/20 rounded-full blur-[120px] translate-x-1/2 translate-y-1/2" />
+    <header id="top" className="relative overflow-hidden pt-16">
+      {/* photographic spotlights underneath, drawn beams on top of them */}
+      <Texture
+        src="/img/spotlights.webp"
+        opacity={0.5}
+        blend="screen"
+        position="center 18%"
+        mask="linear-gradient(180deg, #000 0%, #000 52%, transparent 92%)"
+      />
+      <Spotlights className="spotlit" />
+      <span className="fieldlines" aria-hidden="true" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* Left Content */}
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="text-center lg:text-left z-10"
-          >
-            {/* Badge */}
-            <motion.div variants={itemVariants} className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass mb-6">
-              <Sparkles size={16} className="text-[var(--accent-primary)]" />
-              <span className="text-sm text-[var(--text-secondary)]">Available for opportunities</span>
-            </motion.div>
-
-            {/* Name */}
-            <motion.h1 variants={itemVariants} className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4">
-              Hi, I'm{' '}
-              <span className="gradient-text">{personalInfo.name}</span>
-            </motion.h1>
-
-            {/* Title with Typewriter */}
-            <motion.div variants={itemVariants} className="h-12 mb-6">
-              <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--text-secondary)]">
-                {displayText}
-                <motion.span
-                  animate={{ opacity: [1, 0] }}
-                  transition={{ duration: 0.5, repeat: Infinity }}
-                  className="inline-block w-0.5 h-8 bg-[var(--accent-primary)] ml-1 align-middle"
-                />
-              </h2>
-            </motion.div>
-
-            {/* Subtitle */}
-            <motion.p variants={itemVariants} className="text-lg text-[var(--text-secondary)] mb-4">
-              {personalInfo.subtitle}
-            </motion.p>
-
-            {/* Bio */}
-            <motion.p variants={itemVariants} className="text-[var(--text-secondary)] mb-8 max-w-xl">
-              {personalInfo.bio}
-            </motion.p>
-
-            {/* Stats Row */}
-            <motion.div variants={itemVariants} className="flex flex-wrap justify-center lg:justify-start gap-6 mb-8">
-              <div className="text-center">
-                <div className="text-3xl font-bold gradient-text">3+</div>
-                <div className="text-sm text-[var(--text-secondary)]">Years Exp</div>
-              </div>
-              <div className="w-px bg-[var(--bg-tertiary)]" />
-              <div className="text-center">
-                <div className="text-3xl font-bold gradient-text">500K+</div>
-                <div className="text-sm text-[var(--text-secondary)]">Downloads</div>
-              </div>
-              <div className="w-px bg-[var(--bg-tertiary)]" />
-              <div className="text-center">
-                <div className="text-3xl font-bold gradient-text">10K+</div>
-                <div className="text-sm text-[var(--text-secondary)]">Users</div>
-              </div>
-            </motion.div>
-
-            {/* CTA Buttons */}
-            <motion.div variants={itemVariants} className="flex flex-wrap justify-center lg:justify-start gap-4">
-              <AnimatedButton
-                variant="primary"
-                size="lg"
-                icon={<ArrowRight size={20} />}
-                iconPosition="right"
-                href="#projects"
-              >
-                View My Work
-              </AnimatedButton>
-              <AnimatedButton
-                variant="secondary"
-                size="lg"
-                icon={<Download size={20} />}
-                iconPosition="left"
-                href="/resume.pdf"
-              >
-                Download CV
-              </AnimatedButton>
-            </motion.div>
-          </motion.div>
-
-          {/* Right - 3D Avatar with Story */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
-            className="relative h-[450px] lg:h-[550px]"
-          >
-            {/* Glow ring behind avatar */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-72 h-72 lg:w-96 lg:h-96 rounded-full border border-[var(--accent-primary)]/30 animate-pulse-glow" />
-            </div>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-80 h-80 lg:w-[420px] lg:h-[420px] rounded-full border border-[var(--accent-secondary)]/20" />
-            </div>
-
-            {/* Speech Bubble */}
-            <AnimatePresence mode="wait">
-              {showMessage && (
-                <motion.div
-                  key={currentMessageIndex}
-                  initial={{ opacity: 0, y: 20, scale: 0.9 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -20, scale: 0.9 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-                  className="absolute top-4 left-1/2 -translate-x-1/2 z-20"
-                >
-                  <div className="glass px-6 py-4 rounded-2xl max-w-[280px] relative shadow-xl">
-                    <p className="text-sm leading-relaxed text-center">
-                      {storyMessages[currentMessageIndex]}
-                    </p>
-                    {/* Tail */}
-                    <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 glass rotate-45" />
-                  </div>
-                </motion.div>
+      <div className="shell relative">
+        {/* status bar */}
+        <motion.div
+          {...rise(0)}
+          className="mono flex items-center justify-between gap-4 border-b border-[var(--line)] py-4 uppercase tracking-[0.14em] text-[var(--dim)]"
+        >
+          <span>{personalInfo.name}</span>
+          <span className="hidden sm:inline">Hyderabad · UTC+5:30</span>
+          <span className="flex items-center gap-2 text-[var(--lime)]">
+            <span className="relative flex h-2 w-2">
+              {!reduced && (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--lime)] opacity-60" />
               )}
-            </AnimatePresence>
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--lime)]" />
+            </span>
+            Available
+          </span>
+        </motion.div>
 
-            {/* 3D Avatar */}
-            <Avatar3D
-              className="w-full h-full"
-              waving={isWaving}
-              message={storyMessages[currentMessageIndex]}
-              showMessage={false}
-            />
+        {/* broken-grid name block */}
+        <div className="relative pb-2 pt-10 md:pt-14">
+          <motion.span
+            {...rise(0.5)}
+            className="absolute right-[2%] top-3 z-10 rotate-[7deg] border-2 border-[var(--ink)]
+                       bg-[var(--magenta)] px-4 py-2.5 font-[family-name:var(--display)]
+                       text-[0.72rem] font-extrabold uppercase tracking-[0.06em] text-[#12000a]
+                       md:text-[0.85rem]"
+            style={{ boxShadow: '5px 5px 0 var(--cyan)' }}
+          >
+            Open for freelance
+          </motion.span>
 
-            {/* Floating badges */}
-            <motion.div
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 3, repeat: Infinity }}
-              className="absolute top-24 right-0 glass px-3 py-2 rounded-lg"
-            >
-              <span className="text-sm font-medium">React.js</span>
-            </motion.div>
-            <motion.div
-              animate={{ y: [0, 10, 0] }}
-              transition={{ duration: 3.5, repeat: Infinity }}
-              className="absolute bottom-20 left-0 glass px-3 py-2 rounded-lg"
-            >
-              <span className="text-sm font-medium">Node.js</span>
-            </motion.div>
-            <motion.div
-              animate={{ y: [0, -8, 0] }}
-              transition={{ duration: 4, repeat: Infinity }}
-              className="absolute top-1/3 -left-4 glass px-3 py-2 rounded-lg"
-            >
-              <span className="text-sm font-medium">AI/ML</span>
-            </motion.div>
-          </motion.div>
+          <motion.h1 {...rise(0.08)} className="text-[length:var(--step-4)]">
+            {personalInfo.name.split(' ')[0]}
+            <span className="ml-[clamp(0px,8vw,132px)] block">
+              <span className="hollow-amber">{personalInfo.name.split(' ')[1]}</span>
+            </span>
+          </motion.h1>
         </div>
       </div>
 
-      {/* Scroll Indicator */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 2 }}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2"
+      {/* full-bleed kinetic ticker */}
+      <div
+        className="strip strip-sm k-right relative mt-7 border-y border-[var(--line)] py-1 text-[var(--dim)]"
+        aria-hidden="true"
       >
-        <motion.a
-          href="#about"
-          animate={{ y: [0, 10, 0] }}
-          transition={{ duration: 1.5, repeat: Infinity }}
-          className="flex flex-col items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-        >
-          <span className="text-sm mb-2">Scroll to explore</span>
-          <ChevronDown size={24} />
-        </motion.a>
-      </motion.div>
-    </section>
-  );
-};
+        <span>{TICKER.repeat(3)}</span>
+        <span>{TICKER.repeat(3)}</span>
+      </div>
 
-export default Hero;
+      <div className="shell relative">
+        <div className="grid gap-x-10 gap-y-8 pb-12 pt-10 md:grid-cols-12">
+          <motion.div {...rise(0.16)} className="md:col-span-7">
+            <p className="max-w-[20ch] font-[family-name:var(--serif)] text-[length:var(--step-2)] leading-[1.15]">
+              I build <em className="italic text-[var(--amber)]">fast</em>, AI-powered web
+              and mobile products.
+            </p>
+
+            <p className="mt-6 max-w-[52ch] text-[var(--paper-2)]">
+              Three years shipping production React, React Native and Node.js across
+              healthcare, logistics and real-time 3D. The part of the job I chase is where
+              something slow becomes fast — and where a language model stops feeling like
+              a chatbot.
+            </p>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#work" className="btn">
+                View work
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </a>
+              <a href="#schedule" className="btn-ghost">Book a call</a>
+              <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" className="btn-ghost">
+                Résumé
+              </a>
+            </div>
+          </motion.div>
+
+          {/* rotated note card */}
+          <motion.aside
+            {...rise(0.24)}
+            className="-rotate-[1.8deg] self-start bg-[var(--paper)] p-6 font-[family-name:var(--serif)] text-[var(--ink)] md:col-span-5"
+            style={{ boxShadow: '10px 10px 0 rgba(255,61,139,.85)' }}
+          >
+            <b className="mb-2.5 block font-[family-name:var(--display)] text-[0.72rem] uppercase tracking-[0.16em] text-[#8a1f4d]">
+              Currently
+            </b>
+            <p className="leading-relaxed">
+              Full-Stack Developer at <strong>{current?.company}</strong> — building AI
+              systems, 3D avatars and containerised pipelines. Open to part-time contract
+              work alongside it.
+            </p>
+            <div className="mono mt-4 flex justify-between gap-3 border-t border-black/15 pt-2.5">
+              <span>Hyderabad, IN</span>
+              <span>10&ndash;20 hrs / week</span>
+            </div>
+          </motion.aside>
+        </div>
+
+        {/* stats on deliberately broken alignment */}
+        <motion.dl {...rise(0.3)} className="grid grid-cols-2 gap-4 pb-16 md:grid-cols-4">
+          {stats.map((s, i) => (
+            <div
+              key={s.label}
+              className="border-t-2 pt-4"
+              style={{
+                borderTopColor: [
+                  'rgba(255,255,255,.16)',
+                  'var(--magenta)',
+                  'var(--cyan)',
+                  'var(--lime)',
+                ][i],
+                transform: reduced
+                  ? undefined
+                  : `translateY(${[0, 20, -8, 14][i]}px)`,
+              }}
+            >
+              <dd className="figure text-[length:var(--step-3)]">
+                <Counter value={s.value} />
+              </dd>
+              <dt className="mono mt-2 uppercase tracking-[0.16em] text-[var(--dim)]">
+                {s.label}
+              </dt>
+            </div>
+          ))}
+        </motion.dl>
+      </div>
+
+      {/* giant kinetic bands */}
+      <div className="strip strip-xl k-left py-1" aria-hidden="true">
+        <span className="hollow">PERFORMANCE&nbsp;·&nbsp;AI&nbsp;·&nbsp;3D&nbsp;·&nbsp;MOBILE&nbsp;·&nbsp;</span>
+        <span className="hollow">PERFORMANCE&nbsp;·&nbsp;AI&nbsp;·&nbsp;3D&nbsp;·&nbsp;MOBILE&nbsp;·&nbsp;</span>
+      </div>
+      <div className="strip strip-xl k-right k-fast pb-3" aria-hidden="true">
+        <span className="hollow-amber">REACT&nbsp;·&nbsp;NODE&nbsp;·&nbsp;KOTLIN&nbsp;·&nbsp;DOCKER&nbsp;·&nbsp;</span>
+        <span className="hollow-amber">REACT&nbsp;·&nbsp;NODE&nbsp;·&nbsp;KOTLIN&nbsp;·&nbsp;DOCKER&nbsp;·&nbsp;</span>
+      </div>
+    </header>
+  );
+}

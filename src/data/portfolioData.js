@@ -103,7 +103,6 @@ export const projects = [
     description: "Full-stack application combining ChatGPT and Perplexity AI with context memory using vector databases.",
     tech: ["React.js", "Node.js", "Vector DB", "ChatGPT API"],
     metrics: "500+ daily active users",
-    image: "/projects/ai-chat.png",
     color: "#6366f1",
   },
   {
@@ -112,7 +111,6 @@ export const projects = [
     description: "Real-time 3D avatar with face/hand pose detection achieving 60fps performance.",
     tech: ["MediaPipe", "Kotlin", "React Native"],
     metrics: "60fps real-time processing",
-    image: "/projects/avatar.png",
     color: "#8b5cf6",
   },
   {
@@ -121,7 +119,6 @@ export const projects = [
     description: "Intelligent web scraper processing 1000+ articles daily with NLP-based categorization.",
     tech: ["Node.js", "Python", "SQLite"],
     metrics: "1000+ articles/day",
-    image: "/projects/crawler.png",
     color: "#a855f7",
   },
   {
@@ -130,7 +127,6 @@ export const projects = [
     description: "Self-hosted privacy-focused search engine with Docker containerization.",
     tech: ["Docker", "React.js", "Privacy-Focused"],
     metrics: "Zero-tracking search",
-    image: "/projects/search.png",
     color: "#ec4899",
   },
   {
@@ -139,7 +135,6 @@ export const projects = [
     description: "Restaurant ordering platform with real-time tracking and payment integration.",
     tech: ["React.js", "Node.js", "Stripe", "Tailwind"],
     metrics: "2-second page load",
-    image: "/projects/ecommerce.png",
     color: "#f59e0b",
   },
   {
@@ -148,7 +143,6 @@ export const projects = [
     description: "Logistic tracking and fuel management apps with real-time GPS integration.",
     tech: ["React Native", "Kotlin", "GPS"],
     metrics: "500K+ downloads",
-    image: "/projects/mobile.png",
     color: "#10b981",
   },
 ];
@@ -174,3 +168,37 @@ export const certifications = [
   "CI/CD & DevOps Fundamentals (January 2023)",
   "Cybersecurity Awareness Program (January 2023)",
 ];
+
+/* ── Estimator configuration ──────────────────────────────────────────────
+   PLACEHOLDER RATES — edit these to whatever you actually charge.
+   baseINR is your hourly rate in rupees; the estimator derives everything
+   from it, so changing this one number reprices the whole calculator.     */
+export const pricing = {
+  baseINR: 2000,
+  usdPerINR: 1 / 88,
+
+  types: [
+    { id: 'web',   label: 'Web application',    hours: 120, note: 'React + Node, auth, database, deploy' },
+    { id: 'mobile',label: 'Mobile app',         hours: 160, note: 'React Native, iOS + Android, store release' },
+    { id: 'ai',    label: 'AI feature / RAG',   hours: 90,  note: 'Vector DB, model wiring, prompt + cost tuning' },
+    { id: 'perf',  label: 'Performance audit',  hours: 30,  note: 'Profiling, bundle work, measurable targets' },
+    { id: 'site',  label: 'Marketing site',     hours: 45,  note: 'Design build, CMS, SEO, analytics' },
+  ],
+
+  scopes: [
+    { id: 's', label: 'Small',  mult: 0.6, note: 'One core flow' },
+    { id: 'm', label: 'Medium', mult: 1.0, note: 'Several flows, real data' },
+    { id: 'l', label: 'Large',  mult: 1.7, note: 'Multi-role, integrations' },
+  ],
+
+  extras: [
+    { id: 'design',  label: 'UI design from scratch', hours: 30 },
+    { id: 'cicd',    label: 'Docker + CI/CD setup',   hours: 14 },
+    { id: 'tests',   label: 'Test suite',             hours: 22 },
+    { id: 'admin',   label: 'Admin dashboard',        hours: 34 },
+    { id: 'support', label: '1 month support',        hours: 16 },
+  ],
+
+  rush: { mult: 1.25, label: 'Rush (compressed timeline)' },
+  hoursPerWeek: 15,
+};
