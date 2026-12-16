@@ -2,13 +2,13 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { motion as Motion, useScroll, useSpring, useReducedMotion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import MobileDock from './components/MobileDock';
-import SystemsVaultModal from './components/SystemsVaultModal';
 import SceneNoteDialog from './components/SceneNoteDialog';
 import Preloader from './components/Preloader';
 import LiquidGlass from './components/LiquidGlass';
 import StoryTrack from './sections/StoryTrack';
 
 const CinematicWorld3D = lazy(() => import('./components/CinematicWorld3D'));
+const SystemsVaultModal = lazy(() => import('./components/SystemsVaultModal'));
 
 function ScrollProgress() {
   const reduced = useReducedMotion();
@@ -74,7 +74,9 @@ export default function App() {
       </main>
 
       <MobileDock activeAct={activeAct} onOpenNote={setNoteIdx} />
-      <SystemsVaultModal open={vaultOpen} onClose={closeVault} />
+      <Suspense fallback={null}>
+        <SystemsVaultModal open={vaultOpen} onClose={closeVault} />
+      </Suspense>
       <SceneNoteDialog index={noteIdx} onClose={closeNote} />
     </div>
   );

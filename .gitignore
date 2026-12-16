@@ -29,3 +29,4 @@ dist-preview/
 # local-only
 .netlify
 scripts/scan-previews/
+__pycache__/

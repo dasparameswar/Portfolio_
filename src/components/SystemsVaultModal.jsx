@@ -3,16 +3,8 @@ import { projects, skills } from '../data/portfolioData';
 import ModalDialog from './ModalDialog';
 import { handleTabKeys } from './tabKeys';
 import { createVaultScene } from './vault/VaultScene';
+import { VAULT_ROOMS } from './vault/gallery';
 import TOOL_ICONS from '../data/toolIcons.json';
-
-/* Real captures of the live systems; confidential ones show their architecture as a drawing. */
-const SHOTS = {
-  1: '/demo-assets/kairos.jpg',
-  2: '/demo-assets/aurora.png',
-  4: '/demo-assets/careeros.jpg',
-  5: '/demo-assets/cohors.jpg',
-  14: '/demo-assets/wanderly-explorer.jpg',
-};
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -25,16 +17,23 @@ const FILTERS = [
 ];
 
 const SKILL_GROUPS = [
-  { key: 'frontend', label: 'Frontend & 3D' },
-  { key: 'backend', label: 'Backend & edge' },
-  { key: 'mobile_desktop', label: 'Mobile & desktop IDEs' },
-  { key: 'aiml', label: 'AI / ML' },
-  { key: 'devops', label: 'DevOps & mail infra' },
+  { key: 'frontend', num: '01', short: 'Interface & 3D', label: 'Interface & 3D WebGL', accent: '#7dd3fc' },
+  { key: 'backend', num: '02', short: 'Edge & APIs', label: 'Edge, APIs & Vector Memory', accent: '#e8c476' },
+  { key: 'mobile_desktop', num: '03', short: 'Mobile & IDE', label: 'Mobile & Desktop IDEs', accent: '#34d399' },
+  { key: 'aiml', num: '04', short: 'AI / RAG', label: 'AI Orchestration & RAG', accent: '#a78bfa' },
+  { key: 'devops', num: '05', short: 'DevOps & Mail', label: 'Containers, Mail & Infra', accent: '#60a5fa' },
 ];
 
 const TABS = ['systems', 'stack'];
 const toolCount = SKILL_GROUPS.reduce((n, g) => n + (skills[g.key] || []).length, 0);
 const isConfidential = (p) => /confidential/i.test(p.metrics || '');
+const hasLiveUrl = (p) => Boolean(p.url || p.links?.length);
+
+const badgeFor = (p) => {
+  if (isConfidential(p)) return { text: 'CONF', tone: 'conf' };
+  if (hasLiveUrl(p)) return { text: 'LIVE', tone: 'live' };
+  return { text: 'PROD', tone: 'prod' };
+};
 
 const hasWebGL = () => {
   try {
@@ -45,148 +44,54 @@ const hasWebGL = () => {
   }
 };
 
-/* ── Detail of the focused system ─────────────────────────────────── */
-function VaultHint({ opened, total }) {
-  return (
-    <div className="vault-hint liquid" aria-live="polite">
-      <p className="act-tag" style={{ '--act': '#e8c476' }}>
-        The model city <span className="text-[var(--dim)]">/ one building per system</span>
-      </p>
-      <p className="mt-2 text-[0.9rem] text-[var(--paper-2)]">A scale model of everything I have built. Click any building to visit it.</p>
-      <p className="mt-2 text-[0.8rem] text-[var(--dim)]">
-        Visited <span className="tabular-nums text-[var(--amber)]">{opened}</span> of {total}
-      </p>
-    </div>
-  );
-}
-
-function CaseVisual({ p }) {
-  const shot = SHOTS[p.id];
-  if (shot) {
-    return (
-      <figure className="browser case-shot" style={{ '--accent': p.color }}>
-        <div className="browser-bar" aria-hidden="true">
-          <span className="browser-dots">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="browser-url">{p.url?.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
-        </div>
-        <img src={shot} alt={`${p.title}, live site`} className="aspect-[16/10] w-full object-cover object-top" />
-      </figure>
-    );
-  }
-  return (
-    <figure className="arch-sheet" style={{ '--accent': p.color }} aria-label={`${p.title} architecture`}>
-      <ol>
-        {(p.arch || []).map((step, i) => (
-          <li key={step}>
-            <span className="arch-sheet-n">{String(i + 1).padStart(2, '0')}</span>
-            {step}
-          </li>
-        ))}
-      </ol>
-      <figcaption>{isConfidential(p) ? 'Architecture only. The work itself is confidential.' : 'Architecture'}</figcaption>
-    </figure>
-  );
-}
-
-function SystemDetail({ p, index, total, onPrev, onNext, onClose, left }) {
-  return (
-    <div className={`vault-detail liquid ${left ? 'vault-detail-left' : ''}`} aria-live="polite">
-      <CaseVisual p={p} />
-      <div className="mt-5 flex items-center justify-between gap-3">
-        <p className="act-tag" style={{ '--act': p.color }}>
-          No. {String(p.id).padStart(2, '0')} <span className="text-[var(--dim)]">/ {p.cat.toLowerCase()}</span>
-        </p>
-        <span className="text-[0.78rem] text-[var(--dim)] tabular-nums">
-          {index + 1} / {total}
-        </span>
-      </div>
-      <h2 className="mt-3 text-[1.55rem] leading-tight text-[var(--paper)]">{p.title}</h2>
-      <p className="mt-1 text-[0.85rem] text-[var(--amber)]">{p.metrics}</p>
-      <p className="mt-4 text-[0.92rem] leading-relaxed text-[var(--paper-2)]">{p.description}</p>
-      {isConfidential(p) && (
-        <p className="mt-3 text-[0.78rem] text-[var(--dim)]">Confidential work, described at the architecture level only.</p>
-      )}
-
-      {Array.isArray(p.arch) && (
-        <>
-          <h3 className="sub-h mt-6">Architecture</h3>
-          <ol className="arch-steps mt-3" style={{ '--accent': p.color }}>
-            {p.arch.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </>
-      )}
-
-      <div className="mt-5 flex flex-wrap gap-1.5">
-        {p.tech.map((t) => (
-          <span key={t} className="tag text-[10px]">{t}</span>
-        ))}
-      </div>
-
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={onClose} className="btn-ghost btn-sm">
-          Whole city
-        </button>
-        <button type="button" onClick={onPrev} className="icon-btn liquid" aria-label="Previous building">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-        </button>
-        <button type="button" onClick={onNext} className="btn-ghost btn-sm" aria-label="Next building">
-          Next building
-        </button>
-        {p.url && (
-          <a href={p.url} target="_blank" rel="noopener noreferrer" className="btn btn-sm ml-auto">
-            Open live site ↗
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ── The 3D room ──────────────────────────────────────────────────── */
-function VaultRoom({ visibleIdx, selected, setSelected, onIntroDone, onHover, skipRef }) {
+function VaultGalleryCanvas({ selected, slide, onIntroDone, skipRef }) {
   const canvasRef = useRef(null);
-  const sceneRef = useRef(null);
+  const ctrlRef = useRef(null);
 
   useEffect(() => {
-    const scene = createVaultScene(canvasRef.current, projects, {
-      onSelect: setSelected,
-      onHover,
-      onIntroDone,
-      reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    });
-    sceneRef.current = scene;
-    skipRef.current = () => scene.skipIntro();
-    return () => scene.dispose();
-  }, [setSelected, onIntroDone, onHover, skipRef]);
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ctrl = createVaultScene(canvas, projects, { onIntroDone, reduceMotion });
+    ctrlRef.current = ctrl;
+    skipRef.current = ctrl.skipIntro;
+    ctrl.selectProject(selected, slide);
+    return () => {
+      skipRef.current = null;
+      ctrlRef.current = null;
+      ctrl.dispose();
+    };
+    // Mounted fresh each time the modal opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
-    sceneRef.current?.select(selected);
-  }, [selected]);
-
-  useEffect(() => {
-    sceneRef.current?.setFilter(visibleIdx);
-  }, [visibleIdx]);
+    ctrlRef.current?.selectProject(selected, slide);
+  }, [selected, slide]);
 
   return <canvas ref={canvasRef} className="vault-canvas" aria-hidden="true" />;
 }
 
-/* ── Fallback without WebGL: the archive as a grid ─────────────────── */
-function VaultGrid({ visible }) {
+function VaultGridFallback({ visible }) {
   return (
-    <div className="grid gap-px overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--line)] md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {visible.map((p) => (
-        <article key={p.id} className="bg-[#0a0d15] p-5">
-          <span className="font-[family-name:var(--mono)] text-[0.75rem]" style={{ color: p.color }}>
-            #{String(p.id).padStart(2, '0')} {p.cat}
-          </span>
-          <h2 className="mt-2.5 text-[1.12rem] leading-tight text-[var(--paper)]">{p.title}</h2>
-          <p className="mt-2 text-[0.88rem] leading-relaxed text-[var(--paper-2)]">{p.description}</p>
+        <article key={p.id} className="rounded-2xl border border-[var(--line)] bg-[#090d16]/90 p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-[family-name:var(--mono)] text-[0.72rem]" style={{ color: p.color }}>
+              #{String(p.id).padStart(2, '0')} {p.cat}
+            </span>
+            <span className="font-[family-name:var(--mono)] text-[0.68rem] text-[var(--dim)]">{p.metrics}</span>
+          </div>
+          <h2 className="mt-2.5 text-[1.1rem] leading-tight text-[var(--paper)]">{p.title}</h2>
+          <p className="mt-2 text-[0.86rem] leading-relaxed text-[var(--paper-2)]">{p.description}</p>
+          {p.highlights?.length ? (
+            <ul className="mt-3 space-y-1 text-[0.8rem] text-[var(--dim)]">
+              {p.highlights.map((h) => (
+                <li key={h}>• {h}</li>
+              ))}
+            </ul>
+          ) : null}
           {p.url && (
             <a href={p.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-[0.8rem] text-[var(--amber)] hover:underline">
               Open live site ↗
@@ -198,23 +103,24 @@ function VaultGrid({ visible }) {
   );
 }
 
-/* Mounted fresh on every open (the dialog only renders children while open), so the door plays each visit. */
 function VaultBody() {
   const [tab, setTab] = useState('systems');
   const [filter, setFilter] = useState('all');
-  const [selected, setSelectedRaw] = useState(-1); // nothing opened on arrival
-  const [opened, setOpened] = useState(() => new Set());
-  const [hover, setHover] = useState(null);
-  const setSelected = useCallback((i) => {
-    setSelectedRaw(i);
-    if (i >= 0) setOpened((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
-  }, []);
-  const onHover = useCallback((i, x, y) => setHover(i >= 0 ? { i, x, y } : null), []);
+  const [stackLayer, setStackLayer] = useState('all');
+  const [selected, setSelectedRaw] = useState(0);
+  const [slide, setSlide] = useState(0);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [opened, setOpened] = useState(() => new Set([0]));
   const [webgl] = useState(hasWebGL);
-  // The door opening plays once per visit to the vault; the controls arrive after it.
   const [inside, setInside] = useState(false);
   const skipRef = useRef(null);
   const onIntroDone = useCallback(() => setInside(true), []);
+
+  const setSelected = useCallback((i) => {
+    setSelectedRaw(i);
+    setSlide(0);
+    setOpened((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
+  }, []);
 
   const activeFilter = FILTERS.find((f) => f.id === filter) || FILTERS[0];
   const visibleIdx = useMemo(
@@ -224,203 +130,374 @@ function VaultBody() {
   const countFor = (f) => (f.match ? projects.filter((p) => f.match(p.cat || '')).length : projects.length);
 
   const move = (dir) => {
-    const pos = selected < 0 ? (dir > 0 ? -1 : 0) : visibleIdx.indexOf(selected);
-    const next = visibleIdx[(pos + dir + visibleIdx.length) % visibleIdx.length];
+    if (!visibleIdx.length) return;
+    const pos = visibleIdx.indexOf(selected);
+    const next = visibleIdx[(Math.max(0, pos) + dir + visibleIdx.length) % visibleIdx.length];
     if (next != null) setSelected(next);
   };
 
   const pickFilter = (id) => {
     setFilter(id);
     const f = FILTERS.find((x) => x.id === id);
-    if (selected >= 0 && f.match && !f.match(projects[selected].cat || '')) setSelectedRaw(-1);
+    const nextVisible = projects.map((p, i) => (f.match ? (f.match(p.cat || '') ? i : -1) : i)).filter((i) => i >= 0);
+    if (!nextVisible.includes(selected) && nextVisible.length) {
+      setSelected(nextVisible[0]);
+    }
   };
 
   const onKeyDown = (e) => {
     if (tab !== 'systems' || e.target.closest('[role="tablist"], [role="group"]')) return;
-    if (e.key === 'ArrowRight') {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
       move(1);
-    } else if (e.key === 'ArrowLeft') {
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault();
       move(-1);
     }
   };
 
-  const p = selected >= 0 ? projects[selected] : null;
+  const p = projects[selected] || projects[0];
+  const room = VAULT_ROOMS[p.room || 'live'] || VAULT_ROOMS.live;
+  const links = p.links || (p.url ? [{ label: p.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: p.url }] : []);
+  const totalSlides = p.shots?.length || 1;
+  const pct = Math.round((opened.size / projects.length) * 100);
 
   return (
-    <>
-      <div className="vault-shell" data-inside={inside || !webgl || undefined} onKeyDown={onKeyDown}>
-        {webgl && (
-          <div className={tab === 'systems' ? 'contents' : 'vault-dimmed'}>
-            <VaultRoom
-              visibleIdx={visibleIdx}
-              selected={selected}
-              setSelected={setSelected}
-              onIntroDone={onIntroDone}
-              onHover={onHover}
-              skipRef={skipRef}
-            />
-          </div>
-        )}
-        {webgl && !inside && (
-          <>
-            {/* title card while the door opens, in the same voice as the acts */}
-            <div className="vault-title-card" aria-hidden="true">
-              <p className="act-tag" style={{ '--act': '#e8c476' }}>
-                The vault <span className="text-[var(--dim)]">/ behind the story</span>
-              </p>
-              <p className="mt-4 font-[family-name:var(--display)] text-[clamp(2rem,1.2rem+2.6vw,3.6rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-[var(--paper)]">
-                Fourteen systems,
-                <br />
-                kept behind one door.
-              </p>
-              <p className="lead mt-4 max-w-[38ch] text-[1.05rem] text-[var(--paper-2)]">
-                Live products, confidential architecture, and every tool that built them.
-              </p>
-            </div>
-            <button type="button" className="vault-skip liquid" onClick={() => skipRef.current?.()}>
-              Skip to the archive
-            </button>
-          </>
-        )}
+    <div className="vault-shell" data-inside={inside || !webgl || undefined} onKeyDown={onKeyDown}>
+      <div className="vault-top-scrim" aria-hidden="true" />
 
-        <header className="vault-bar liquid">
-          <div className="min-w-0">
-            <h1 id="vault-title" className="truncate text-[1.05rem] text-[var(--paper)]">
-              The vault{' '}
-              <span className="font-normal text-[var(--dim)]">
-                · visited <span className="tabular-nums text-[var(--amber)]">{opened.size}</span> of {projects.length}
-              </span>
-            </h1>
+      {webgl && (
+        <div className={tab === 'systems' ? 'contents' : 'vault-dimmed'}>
+          <VaultGalleryCanvas selected={selected} slide={slide} onIntroDone={onIntroDone} skipRef={skipRef} />
+        </div>
+      )}
+
+      {webgl && !inside && (
+        <>
+          <div className="vault-title-card" aria-hidden="true">
+            <p className="act-tag" style={{ '--act': '#e8c476' }}>
+              The vault <span className="text-[var(--dim)]">/ behind the story</span>
+            </p>
+            <p className="mt-4 font-[family-name:var(--display)] text-[clamp(2rem,1.2rem+2.6vw,3.6rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-[var(--paper)]">
+              Fourteen systems,
+              <br />
+              four chambers behind one door.
+            </p>
+            <p className="lead mt-4 max-w-[40ch] text-[1.05rem] text-[var(--paper-2)]">
+              Live deployments projected onto the gallery wall alongside redacted proprietary architecture.
+            </p>
           </div>
-          <div className="flex items-center gap-2">
-            <div role="tablist" aria-label="Vault sections" className="seg">
-              {TABS.map((key) => (
-                <button
-                  key={key}
-                  id={`vault-tab-${key}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === key}
-                  tabIndex={tab === key ? 0 : -1}
-                  onClick={() => setTab(key)}
-                  onKeyDown={(e) => handleTabKeys(e, TABS, tab, setTab, { prefix: 'vault-tab' })}
-                  className="seg-btn"
-                >
-                  {key === 'systems' ? 'Systems' : 'Tech stack'}
-                </button>
-              ))}
-            </div>
-            <form method="dialog">
-              <button className="icon-btn liquid" aria-label="Close vault" data-autofocus>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M5 5l14 14M19 5L5 19" />
-                </svg>
+          <button type="button" className="vault-skip" onClick={() => skipRef.current?.()}>
+            Skip intro →
+          </button>
+        </>
+      )}
+
+      <header className="vault-bar">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <h1 id="vault-title" className="truncate text-[0.98rem] font-extrabold tracking-tight text-[var(--paper)]">
+            The Vault
+          </h1>
+          <span className="hidden h-4 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
+          <div className="hidden items-center gap-2.5 sm:flex">
+            <span className="font-[family-name:var(--mono)] text-[0.74rem] text-[var(--paper-2)]">
+              Visited <strong className="tabular-nums text-[var(--amber)]">{opened.size}</strong> / {projects.length}
+            </span>
+            <span className="vault-prog-track" aria-hidden="true">
+              <span className="vault-prog-fill" style={{ width: `${pct}%` }} />
+            </span>
+          </div>
+          <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-[family-name:var(--mono)] text-[0.68rem] text-[var(--cyan)] lg:inline-flex">
+            {room.label}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div role="tablist" aria-label="Vault sections" className="seg">
+            {TABS.map((key) => (
+              <button
+                key={key}
+                id={`vault-tab-${key}`}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                tabIndex={tab === key ? 0 : -1}
+                onClick={() => setTab(key)}
+                onKeyDown={(e) => handleTabKeys(e, TABS, tab, setTab, { prefix: 'vault-tab' })}
+                className="seg-btn"
+              >
+                {key === 'systems' ? 'Systems' : 'Tech stack'}
               </button>
-            </form>
+            ))}
           </div>
-        </header>
+          <form method="dialog">
+            <button className="icon-btn vault-close-btn" aria-label="Close vault" data-autofocus>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M5 5l14 14M19 5L5 19" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      </header>
 
-        {tab === 'systems' ? (
-          <div role="tabpanel" aria-labelledby="vault-tab-systems" className="contents">
-            {webgl ? (
-              <>
-                {p ? (
-                  <SystemDetail
-                    p={p}
-                    index={visibleIdx.indexOf(selected)}
-                    total={visibleIdx.length}
-                    onPrev={() => move(-1)}
-                    onNext={() => move(1)}
-                    onClose={() => setSelectedRaw(-1)}
-                    left={selected % 7 >= 4}
-                  />
-                ) : (
-                  <VaultHint opened={opened.size} total={projects.length} />
-                )}
-                {hover && (
-                  <div className="vault-hover" style={{ left: hover.x, top: hover.y }} aria-hidden="true">
-                    <span className="nav-num" style={{ color: projects[hover.i].color }}>
-                      {String(projects[hover.i].id).padStart(2, '0')}
-                    </span>{' '}
-                    {projects[hover.i].title}
+      {tab === 'systems' ? (
+        <div role="tabpanel" aria-labelledby="vault-tab-systems" className="contents">
+          {webgl ? (
+            <>
+              {/* Left 14-item Obsidian Directory (anchored over left corridor of all 4 rooms) */}
+              <aside className="vault-dir" aria-label="Systems directory">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                  <div>
+                    <p className="font-[family-name:var(--mono)] text-[0.66rem] uppercase tracking-[0.14em] text-[var(--amber)]">
+                      Systems Index
+                    </p>
+                    <p className="text-[0.9rem] font-bold text-[var(--paper)]">14 Shipped Systems</p>
                   </div>
-                )}
-
-                {/* keyboard and screen-reader route through the archive */}
-                <ul className="sr-only">
-                  {projects.map((proj, i) => (
-                    <li key={proj.id}>
-                      <button type="button" onClick={() => setSelected(i)} aria-pressed={selected === i}>
-                        {proj.title}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="vault-filters">
-                  <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Filter systems">
-                    {FILTERS.map((f) => (
-                      <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => pickFilter(f.id)} className="chip">
-                        {f.label} <span className="chip-count">{countFor(f)}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-3 text-center text-[0.75rem] text-[var(--dim)]">Click a building to visit it. ← → also work.</p>
+                  <span className="font-[family-name:var(--mono)] text-[0.75rem] text-[var(--cyan)]">
+                    #{String(p.id).padStart(2, '0')}
+                  </span>
                 </div>
-              </>
-            ) : (
-              <div className="vault-scroll">
-                <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter systems">
+
+                <div className="vault-dir-filters" role="group" aria-label="Filter systems">
                   {FILTERS.map((f) => (
-                    <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => pickFilter(f.id)} className="chip">
-                      {f.label} <span className="chip-count">{countFor(f)}</span>
+                    <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => pickFilter(f.id)} className="vault-fchip">
+                      {f.label} <span>{countFor(f)}</span>
                     </button>
                   ))}
                 </div>
-                <VaultGrid visible={visibleIdx.map((i) => projects[i])} />
-              </div>
-            )}
-          </div>
-        ) : (
-          <div role="tabpanel" aria-labelledby="vault-tab-stack" className="vault-scroll">
-            <div className="mx-auto max-w-6xl">
-              <p className="act-tag" style={{ '--act': '#e8c476' }}>
-                The tools <span className="text-[var(--dim)]">/ {toolCount} in daily use</span>
-              </p>
-              {SKILL_GROUPS.map((g) => (
-                <section key={g.key} className="tool-group">
-                  <h2 className="tool-group-title">
-                    {g.label} <span>{(skills[g.key] || []).length}</span>
-                  </h2>
-                  <ul className="tool-grid">
-                    {(skills[g.key] || []).map((s) => {
-                      const icons = TOOL_ICONS[s.name] || [];
-                      const [main, detail] = s.name.split(/\s*\((.+)\)\s*$/).filter(Boolean);
-                      return (
-                        <li key={s.name} className="tool liquid">
-                          <span className="tool-logos" aria-hidden="true">
-                            {icons.length ? (
-                              icons.map((slug) => <img key={slug} src={`/icons/${slug}.svg`} alt="" loading="lazy" />)
-                            ) : (
-                              <span className="tool-mono">{main.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('')}</span>
-                            )}
+
+                <ul className="vault-dir-list">
+                  {visibleIdx.map((idx) => {
+                    const item = projects[idx];
+                    const active = idx === selected;
+                    const badge = badgeFor(item);
+                    const visited = opened.has(idx);
+                    return (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelected(idx)}
+                          aria-current={active ? 'true' : undefined}
+                          className={`vault-dir-row ${active ? 'is-active' : ''}`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }} />
+                            <span className="font-[family-name:var(--mono)] text-[0.68rem] text-[var(--dim)]">
+                              {String(item.id).padStart(2, '0')}
+                            </span>
+                            <span className="truncate">{item.title}</span>
                           </span>
-                          <span className="tool-name">{main}</span>
-                          {detail && <span className="tool-detail">{detail}</span>}
+                          <span className={`vault-badge is-${badge.tone}`} title={visited ? 'Visited' : badge.text}>
+                            {badge.text}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </aside>
+
+              {/* Expandable Dossier Sheet (Architecture + Highlights + Confidential notes) */}
+              {detailsOpen && (
+                <section className="vault-dossier" aria-label={`${p.title} technical dossier`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-[family-name:var(--mono)] text-[0.7rem] uppercase tracking-[0.12em]" style={{ color: p.color }}>
+                        {String(p.id).padStart(2, '0')} · {p.cat} · {p.metrics}
+                      </p>
+                      <h2 className="mt-1 text-[1.2rem] font-extrabold text-[var(--paper)]">{p.title}</h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDetailsOpen(false)}
+                      className="rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 font-[family-name:var(--mono)] text-[0.7rem] text-[var(--paper-2)] hover:text-white"
+                    >
+                      Hide details
+                    </button>
+                  </div>
+
+                  <p className="mt-2 text-[0.86rem] leading-relaxed text-[var(--paper-2)]">{p.description}</p>
+                  <p className="mt-1.5 font-[family-name:var(--mono)] text-[0.74rem] text-[var(--dim)]">
+                    <span className="text-[var(--paper)]">{p.from}</span> → <span style={{ color: p.color }}>{p.to}</span>
+                  </p>
+
+                  {p.highlights?.length ? (
+                    <ul className="mt-3 space-y-1.5 border-t border-white/10 pt-3 text-[0.82rem] text-[var(--paper-2)]">
+                      {p.highlights.map((h) => (
+                        <li key={h} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: p.color }} />
+                          <span>{h}</span>
                         </li>
-                      );
-                    })}
-                  </ul>
+                      ))}
+                    </ul>
+                  ) : null}
+
+                  <div className="arch-sheet mt-3.5" style={{ '--accent': p.color }}>
+                    <ol>
+                      {(p.arch || []).map((step, i) => (
+                        <li key={step}>
+                          <span className="arch-sheet-n">{String(i + 1).padStart(2, '0')}</span>
+                          {step}
+                        </li>
+                      ))}
+                    </ol>
+                    <figcaption>
+                      {isConfidential(p)
+                        ? 'Proprietary implementation — internal names and patent mechanisms intentionally omitted.'
+                        : 'End-to-end production pipeline'}
+                    </figcaption>
+                  </div>
                 </section>
-              ))}
-              <p className="mt-10 text-[0.75rem] text-[var(--dim)]">Logos from Simple Icons (CC0). Trademarks belong to their owners.</p>
+              )}
+
+              {/* Bottom Exhibit Console (sits cleanly below the wall display frame) */}
+              <footer className="vault-exhibit-bar" aria-live="polite">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-[family-name:var(--mono)] text-[0.72rem] font-bold" style={{ color: p.color }}>
+                      #{String(p.id).padStart(2, '0')} · {p.cat}
+                    </span>
+                    <span className="font-[family-name:var(--mono)] text-[0.68rem] text-[var(--dim)]">· {p.metrics}</span>
+                    <span className="hidden font-[family-name:var(--mono)] text-[0.68rem] text-[var(--cyan)] md:inline">
+                      · {room.label}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h2 className="text-[1.02rem] font-bold text-[var(--paper)]">{p.title}</h2>
+                    <p className="truncate text-[0.82rem] text-[var(--paper-2)]">{p.highlights?.[0] || p.description}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {totalSlides > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setSlide((s) => (s + 1) % totalSlides)}
+                      className="vault-action-pill"
+                      title="Cycle live screens on wall"
+                    >
+                      Screen {slide + 1}/{totalSlides} ↻
+                    </button>
+                  )}
+
+                  {links.map((lnk) => (
+                    <a
+                      key={lnk.url}
+                      href={lnk.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="vault-live-pill"
+                    >
+                      {lnk.label} ↗
+                    </a>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => setDetailsOpen((d) => !d)}
+                    aria-expanded={detailsOpen}
+                    className="vault-action-pill"
+                  >
+                    {detailsOpen ? 'Close brief' : isConfidential(p) ? 'Why confidential / Arch' : 'Details & Arch'}
+                  </button>
+
+                  <div className="flex items-center gap-1 border-l border-white/15 pl-2">
+                    <button type="button" onClick={() => move(-1)} className="vault-step-btn" aria-label="Previous system">
+                      ←
+                    </button>
+                    <button type="button" onClick={() => move(1)} className="vault-step-btn" aria-label="Next system">
+                      →
+                    </button>
+                  </div>
+                </div>
+              </footer>
+            </>
+          ) : (
+            <div className="vault-scroll">
+              <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter systems">
+                {FILTERS.map((f) => (
+                  <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => pickFilter(f.id)} className="chip">
+                    {f.label} <span className="chip-count">{countFor(f)}</span>
+                  </button>
+                ))}
+              </div>
+              <VaultGridFallback visible={visibleIdx.map((i) => projects[i])} />
             </div>
+          )}
+        </div>
+      ) : (
+        <div role="tabpanel" aria-labelledby="vault-tab-stack" className="vault-scroll">
+          <div className="mx-auto max-w-6xl">
+            <header className="stack-hero-header">
+              <div>
+                <p className="act-tag" style={{ '--act': '#e8c476' }}>
+                  The tools <span className="text-[var(--dim)]">/ {toolCount} in daily use</span>
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter stack layers">
+                <button
+                  type="button"
+                  aria-pressed={stackLayer === 'all'}
+                  onClick={() => setStackLayer('all')}
+                  className="vault-fchip"
+                >
+                  All <span>{toolCount}</span>
+                </button>
+                {SKILL_GROUPS.map((g) => (
+                  <button
+                    key={g.key}
+                    type="button"
+                    aria-pressed={stackLayer === g.key}
+                    onClick={() => setStackLayer(g.key)}
+                    className="vault-fchip"
+                  >
+                    {g.num} {g.short} <span>{(skills[g.key] || []).length}</span>
+                  </button>
+                ))}
+              </div>
+            </header>
+
+            {SKILL_GROUPS.filter((g) => stackLayer === 'all' || stackLayer === g.key).map((g) => (
+              <section key={g.key} className="tool-group" style={{ '--grp': g.accent }}>
+                <h2 className="tool-group-title">
+                  {g.label} <span>{(skills[g.key] || []).length}</span>
+                </h2>
+                <ul className="tool-grid">
+                  {(skills[g.key] || []).map((s) => {
+                    const icons = TOOL_ICONS[s.name] || [];
+                    const [main, detail] = s.name.split(/\s*\((.+)\)\s*$/).filter(Boolean);
+                    return (
+                      <li key={s.name} className="tool liquid" title={s.context || s.name}>
+                        <span className="tool-logos" aria-hidden="true">
+                          {icons.length ? (
+                            icons.map((slug) => <img key={slug} src={`/icons/${slug}.svg`} alt="" loading="lazy" />)
+                          ) : (
+                            <span className="tool-mono">
+                              {main
+                                .replace(/[^A-Za-z ]/g, '')
+                                .split(' ')
+                                .filter(Boolean)
+                                .slice(0, 2)
+                                .map((w) => w[0])
+                                .join('')}
+                            </span>
+                          )}
+                        </span>
+                        <span className="tool-name">{main}</span>
+                        {detail && <span className="tool-detail">{detail}</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+
+            <p className="mt-10 text-[0.75rem] text-[var(--dim)]">Logos from Simple Icons (CC0). Trademarks belong to their owners.</p>
           </div>
-        )}
-      </div>
-    </>
+        </div>
+      )}
+    </div>
   );
 }
 
