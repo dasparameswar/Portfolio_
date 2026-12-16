@@ -19,7 +19,7 @@ const easeInOut = (a, b, x) => {
 };
 const lerp = THREE.MathUtils.lerp;
 
-export function createVaultScene(canvas, projects, { onIntroDone, reduceMotion = false } = {}) {
+export function createVaultScene(canvas, projects, { onIntroDone, onScreenClick, reduceMotion = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -66,13 +66,82 @@ export function createVaultScene(canvas, projects, { onIntroDone, reduceMotion =
   let pointerY = 0;
   let smoothPX = 0;
   let smoothPY = 0;
+  let draggingPlinth = false;
+  let downOnCanvas = false;
+  let lastDragX = 0;
+  let movedDist = 0;
+
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const raycastEvent = (e) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects([gallery.scrMesh, gallery.plinthCollider], false);
+    return hits[0] || null;
+  };
 
   const onMove = (e) => {
     pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
     pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
+    if (draggingPlinth) {
+      const dx = e.clientX - lastDragX;
+      lastDragX = e.clientX;
+      movedDist += Math.abs(dx);
+      gallery.spinPlinth(dx * 0.085);
+      canvas.style.cursor = 'grabbing';
+      wake(4);
+      return;
+    }
+    if (introDone) {
+      const hit = raycastEvent(e);
+      if (hit?.object === gallery.scrMesh) {
+        gallery.setScreenPointer(hit.uv, true);
+        canvas.style.cursor = 'pointer';
+      } else if (hit?.object === gallery.plinthCollider) {
+        gallery.setScreenPointer(null, false);
+        canvas.style.cursor = 'grab';
+      } else {
+        gallery.setScreenPointer(null, false);
+        canvas.style.cursor = 'default';
+      }
+    }
     wake(6);
   };
+
+  const onOrientation = (e) => {
+    if (reduceMotion || e.gamma == null || e.beta == null) return;
+    pointerX = THREE.MathUtils.clamp(e.gamma / 28, -1, 1);
+    pointerY = THREE.MathUtils.clamp((e.beta - 38) / 28, -1, 1);
+    wake(4);
+  };
+
+  const onDown = (e) => {
+    if (!introDone) return;
+    downOnCanvas = e.target === canvas;
+    movedDist = 0;
+    const hit = raycastEvent(e);
+    if (hit?.object === gallery.plinthCollider) {
+      draggingPlinth = true;
+      lastDragX = e.clientX;
+      canvas.style.cursor = 'grabbing';
+    }
+  };
+
+  const onUp = (e) => {
+    const startedHere = downOnCanvas;
+    downOnCanvas = false;
+    const wasDragging = draggingPlinth;
+    draggingPlinth = false;
+    if (!introDone || !startedHere || (wasDragging && movedDist > 6)) return;
+    const hit = raycastEvent(e);
+    if (hit?.object === gallery.scrMesh) onScreenClick?.();
+  };
+
   window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('deviceorientation', onOrientation, { passive: true });
+  canvas.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointerup', onUp);
 
   const resize = () => {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -113,12 +182,12 @@ export function createVaultScene(canvas, projects, { onIntroDone, reduceMotion =
     }
 
     const elapsed = timer.getElapsed();
-    if (gallery.update(dt, elapsed)) active = true;
-
     const ptrK = 1 - Math.exp(-5.0 * dt);
     smoothPX += (pointerX - smoothPX) * ptrK;
     smoothPY += (pointerY - smoothPY) * ptrK;
     if (Math.abs(pointerX - smoothPX) > 1e-3 || Math.abs(pointerY - smoothPY) > 1e-3) active = true;
+
+    if (gallery.update(dt, elapsed, smoothPX, smoothPY)) active = true;
 
     // Camera enters smoothly through doorway into exact frame distance for 19.2x10.8 gallery plane
     const galleryDist = Math.min(10.8 / (2 * tanHalf), 19.2 / (2 * tanHalf * camera.aspect)) * 0.94;
@@ -151,6 +220,22 @@ export function createVaultScene(canvas, projects, { onIntroDone, reduceMotion =
       gallery.setProject(idx, slideIdx);
       wake(10);
     },
+    setXray: (on) => {
+      gallery.setXray(on);
+      wake(12);
+    },
+    setSandboxScale: (mult) => {
+      gallery.setSandboxScale(mult);
+      wake(6);
+    },
+    setOrbitMult: (mult) => {
+      gallery.setOrbitMult(mult);
+      wake(6);
+    },
+    pulseNode: () => {
+      gallery.pulseNode();
+      wake(10);
+    },
     skipIntro: () => {
       introT = INTRO_END;
       wake(10);
@@ -160,6 +245,9 @@ export function createVaultScene(canvas, projects, { onIntroDone, reduceMotion =
       ro.disconnect();
       timer.dispose();
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('deviceorientation', onOrientation);
+      canvas.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerup', onUp);
       gallery.dispose();
       door.dispose();
       doorTex.dispose();

@@ -266,21 +266,87 @@ const roomVertex = /* glsl */ `
 const roomFragment = /* glsl */ `
   uniform sampler2D uTexA;
   uniform sampler2D uTexB;
+  uniform sampler2D uDepthA;
+  uniform sampler2D uDepthB;
   uniform float uMix;
   uniform vec3 uProjectTint;
   uniform float uPulse;
+  uniform float uXray;
+  uniform float uTime;
+  uniform vec2 uMouse;
   varying vec2 vUv;
   varying float vDepth;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    return 0.65 * vnoise(p) + 0.35 * vnoise(p * 2.3 + vec2(1.7, 9.2));
+  }
+
   void main() {
     vec3 a = texture2D(uTexA, vUv).rgb;
     vec3 b = texture2D(uTexB, vUv).rgb;
-    vec3 col = mix(a, b, uMix);
+    float threshold = fbm(vUv * 5.2) * 0.68 + 0.16;
+    float blend = smoothstep(threshold - 0.16, threshold + 0.16, uMix * 1.16);
+    vec3 col = mix(a, b, blend);
+    float seam = smoothstep(0.0, 0.35, blend) * (1.0 - smoothstep(0.65, 1.0, blend));
+    col += uProjectTint * seam * 0.42;
 
     // Architectural atmospheric depth grading + dynamic project floor bounce + wall halo
     col *= mix(0.76, 1.04, smoothstep(0.1, 0.75, vDepth));
     float floorZone = smoothstep(0.45, 0.0, vUv.y) * smoothstep(0.25, 0.92, vUv.x);
     float wallHalo = exp(-distance(vUv, vec2(0.68, 0.48)) * 3.1);
     col += uProjectTint * (floorZone * 0.12 + wallHalo * (0.04 + 0.015 * sin(uPulse)));
+
+    // LiDAR Volumetric Depth X-Ray Vision inside Vault chamber
+    if (uXray > 0.005) {
+      vec2 px = vec2(1.0 / 1024.0, 1.0 / 576.0);
+      float dN = mix(texture2D(uDepthA, vUv + vec2(0.0, px.y)).r, texture2D(uDepthB, vUv + vec2(0.0, px.y)).r, blend);
+      float dS = mix(texture2D(uDepthA, vUv - vec2(0.0, px.y)).r, texture2D(uDepthB, vUv - vec2(0.0, px.y)).r, blend);
+      float dE = mix(texture2D(uDepthA, vUv + vec2(px.x, 0.0)).r, texture2D(uDepthB, vUv + vec2(px.x, 0.0)).r, blend);
+      float dW = mix(texture2D(uDepthA, vUv - vec2(px.x, 0.0)).r, texture2D(uDepthB, vUv - vec2(px.x, 0.0)).r, blend);
+      float depthEdge = clamp((abs(dN - dS) + abs(dE - dW)) * 18.0, 0.0, 1.0);
+
+      vec3 cE = mix(texture2D(uTexA, vUv + vec2(px.x * 1.4, 0.0)).rgb, texture2D(uTexB, vUv + vec2(px.x * 1.4, 0.0)).rgb, blend);
+      vec3 cN = mix(texture2D(uTexA, vUv + vec2(0.0, px.y * 1.4)).rgb, texture2D(uTexB, vUv + vec2(0.0, px.y * 1.4)).rgb, blend);
+      float colEdge = smoothstep(0.05, 0.22, length(col - cE) + length(col - cN));
+
+      float rings = pow(1.0 - smoothstep(0.0, 0.1, abs(fract(vDepth * 26.0) - 0.5)), 2.2);
+      float majorX = 1.0 - smoothstep(0.0, 0.03, abs(fract(vUv.x * 24.0) - 0.5));
+      float majorY = 1.0 - smoothstep(0.0, 0.03, abs(fract(vUv.y * 13.5) - 0.5));
+      float minorX = 1.0 - smoothstep(0.0, 0.055, abs(fract(vUv.x * 96.0) - 0.5));
+      float minorY = 1.0 - smoothstep(0.0, 0.055, abs(fract(vUv.y * 54.0) - 0.5));
+      float grid = max(majorX, majorY) * 0.24 + max(minorX, minorY) * 0.06;
+
+      float scanPos = fract(uTime * 0.22);
+      float scanDist = abs(vDepth - scanPos);
+      float laser = exp(-scanDist * 48.0) * 1.3 + exp(-scanDist * 14.0) * 0.2;
+
+      vec3 deepNavy = vec3(0.016, 0.028, 0.058);
+      vec3 cyanHolo = vec3(0.42, 0.88, 1.0);
+      vec3 wireColor = mix(cyanHolo, uProjectTint, 0.35 + 0.35 * sin(vDepth * 6.283));
+
+      vec3 topo = mix(deepNavy, wireColor * 0.22, vDepth * 0.65);
+      topo += cyanHolo * depthEdge * 0.95;
+      topo += mix(uProjectTint, vec3(0.92, 0.97, 1.0), 0.45) * colEdge * 0.56;
+      topo += uProjectTint * rings * 0.52;
+      topo += vec3(0.32, 0.70, 0.98) * grid;
+      topo += mix(cyanHolo, uProjectTint, 0.45) * laser;
+      col = mix(col, topo, uXray);
+    }
 
     float edgeX = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
     float edgeY = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
@@ -300,14 +366,24 @@ const screenVertex = /* glsl */ `
 const screenFragment = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uFade;
+  uniform vec2 uMouse;
+  uniform float uHover;
+  uniform float uTime;
+  uniform vec3 uAccent;
   varying vec2 vUv;
   void main() {
-    vec3 col = texture2D(uMap, vUv).rgb;
+    float dist = distance(vUv, uMouse);
+    float ripple = sin(dist * 28.0 - uTime * 7.0) * 0.0025 * uHover * exp(-dist * 5.0);
+    vec2 uv = clamp(vUv + vec2(ripple), 0.002, 0.998);
+    vec3 col = texture2D(uMap, uv).rgb;
     float vx = smoothstep(0.0, 0.03, vUv.x) * smoothstep(1.0, 0.97, vUv.x);
     float vy = smoothstep(0.0, 0.04, vUv.y) * smoothstep(1.0, 0.96, vUv.y);
     float diag = smoothstep(0.35, 1.15, vUv.x * 0.7 + vUv.y * 0.5);
     col *= 0.85 + 0.15 * vx * vy;
     col += vec3(0.035, 0.05, 0.08) * (1.0 - diag);
+    // Subtle hover rim highlight + optical pointer glint
+    float rim = 1.0 - min(vx, vy);
+    col += uAccent * (rim * 0.16 * uHover + exp(-dist * 10.0) * 0.06 * uHover);
     gl_FragColor = vec4(col * uFade, 1.0);
   }
 `;
@@ -366,6 +442,9 @@ export function createGallery(projects, { onLoaded } = {}) {
         uDepthAmt: { value: DEPTH_AMT },
         uProjectTint: { value: new THREE.Color(VAULT_ROOMS.live.tint) },
         uPulse: { value: 0 },
+        uXray: { value: 0 },
+        uTime: { value: 0 },
+        uMouse: { value: new THREE.Vector2(0.5, 0.5) },
       },
       vertexShader: roomVertex,
       fragmentShader: roomFragment,
@@ -414,6 +493,10 @@ export function createGallery(projects, { onLoaded } = {}) {
       uniforms: {
         uMap: { value: slideTextures[0][0] },
         uFade: { value: 1.0 },
+        uMouse: { value: new THREE.Vector2(0.5, 0.5) },
+        uHover: { value: 0 },
+        uTime: { value: 0 },
+        uAccent: { value: new THREE.Color('#e8c476') },
       },
       vertexShader: screenVertex,
       fragmentShader: screenFragment,
@@ -440,24 +523,60 @@ export function createGallery(projects, { onLoaded } = {}) {
   beamMesh.rotation.z = -0.14;
   group.add(beamMesh);
 
-  // Floating atmospheric dust motes inside the gallery volume, dynamically tinted per project
-  const moteCount = 190;
+  // Floating GPU magnetic motes inside the gallery volume, reacting to cursor curl
+  const moteCount = 220;
   const motePos = new Float32Array(moteCount * 3);
+  const moteSeed = new Float32Array(moteCount);
   for (let i = 0; i < moteCount; i++) {
     motePos[i * 3] = (Math.random() - 0.5) * 16;
     motePos[i * 3 + 1] = (Math.random() - 0.5) * 8.5;
     motePos[i * 3 + 2] = 0.6 + Math.random() * 4.2;
+    moteSeed[i] = Math.random();
   }
   const moteGeo = keep(new THREE.BufferGeometry());
   moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  moteGeo.setAttribute('aSeed', new THREE.BufferAttribute(moteSeed, 1));
   const moteMat = keep(
-    new THREE.PointsMaterial({
-      color: 0xe8c476,
-      size: 0.045,
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(0xe8c476) },
+        uTime: { value: 0 },
+        uMouse: { value: new THREE.Vector2(0, 0) },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aSeed;
+        uniform float uTime;
+        uniform vec2 uMouse;
+        varying float vAlpha;
+        void main() {
+          vec3 p = position;
+          p.x += sin(uTime * 0.5 + aSeed * 10.0) * 0.14;
+          p.y += cos(uTime * 0.4 + aSeed * 7.0) * 0.12;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          vec4 clip = projectionMatrix * mv;
+          vec2 ndc = clip.xy / max(0.001, clip.w);
+          vec2 diff = uMouse - ndc;
+          float d = length(diff);
+          float pull = smoothstep(0.55, 0.0, d);
+          vec2 tang = vec2(-diff.y, diff.x);
+          clip.xy += (diff * 0.14 + tang * 0.10) * pull * clip.w;
+          gl_Position = clip;
+          gl_PointSize = clamp(24.0 + aSeed * 16.0 + pull * 16.0, 2.0, 9.0);
+          vAlpha = 0.25 + 0.3 * aSeed + pull * 0.45;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          gl_FragColor = vec4(uColor, pow(1.0 - d * 2.0, 1.8) * vAlpha);
+        }
+      `,
       transparent: true,
-      opacity: 0.42,
-      blending: THREE.AdditiveBlending,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
     })
   );
   const motePoints = new THREE.Points(moteGeo, moteMat);
@@ -517,7 +636,12 @@ export function createGallery(projects, { onLoaded } = {}) {
   const emitterCollar = new THREE.Mesh(keep(new THREE.TorusGeometry(0.93, 0.015, 10, 48)), accentCoreMat);
   emitterCollar.rotation.x = Math.PI / 2;
   emitterCollar.position.y = -0.56;
-  rigAnchor.add(emitterOuter, emitterCollar);
+  const plinthCollider = new THREE.Mesh(
+    keep(new THREE.CylinderGeometry(1.25, 1.25, 2.2, 16)),
+    keep(new THREE.MeshBasicMaterial({ visible: false }))
+  );
+  plinthCollider.position.y = 0.05;
+  rigAnchor.add(emitterOuter, emitterCollar, plinthCollider);
 
   const wireMats = {};
   const rigs = {};
@@ -669,6 +793,13 @@ export function createGallery(projects, { onLoaded } = {}) {
   let targetTint = new THREE.Color('#e8c476');
   let mixProgress = 1;
   let fadeProgress = 1;
+  let screenHoverTarget = 0;
+  let rigSpinAngle = 0;
+  let rigSpinVel = 0;
+  let orbitMult = 1;
+  let sandboxScale = 1;
+  let xrayTarget = 0;
+  let corePulseBoost = 0;
 
   const setProject = (idx, slideIdx = 0) => {
     const p = projects[idx] || projects[0];
@@ -699,34 +830,84 @@ export function createGallery(projects, { onLoaded } = {}) {
     }
   };
 
-  const update = (dt, elapsed = 0) => {
+  const setScreenPointer = (uv, hovering) => {
+    screenHoverTarget = hovering ? 1 : 0;
+    if (uv) scrMat.uniforms.uMouse.value.copy(uv);
+  };
+
+  const spinPlinth = (delta) => {
+    rigSpinVel += delta;
+  };
+
+  const setXray = (on) => {
+    xrayTarget = on ? 1 : 0;
+  };
+
+  const setSandboxScale = (mult) => {
+    sandboxScale = mult;
+    if (rigs.geo) rigs.geo.scale.y = mult;
+  };
+
+  const setOrbitMult = (mult) => {
+    orbitMult = mult;
+  };
+
+  const pulseNode = () => {
+    corePulseBoost = 1.6;
+    rigSpinVel += 2.2;
+  };
+
+  const update = (dt, elapsed = 0, ptrX = 0, ptrY = 0) => {
     roomMat.uniforms.uPulse.value = elapsed * 1.4;
     roomMat.uniforms.uProjectTint.value.lerp(targetTint, 1 - Math.exp(-5 * dt));
+    roomMat.uniforms.uXray.value += (xrayTarget - roomMat.uniforms.uXray.value) * (1 - Math.exp(-8 * dt));
+    roomMat.uniforms.uTime.value = elapsed;
+    roomMat.uniforms.uMouse.value.set(ptrX * 0.35 + 0.5, 0.5 - ptrY * 0.35);
     beamMat.uniforms.uColor.value.lerp(targetTint, 1 - Math.exp(-5 * dt));
-    moteMat.color.lerp(targetTint, 1 - Math.exp(-5 * dt));
+    moteMat.uniforms.uColor.value.lerp(targetTint, 1 - Math.exp(-5 * dt));
+    moteMat.uniforms.uTime.value = elapsed;
+    moteMat.uniforms.uMouse.value.set(ptrX, -ptrY);
+
+    corePulseBoost *= Math.exp(-3.5 * dt);
+    accentCoreMat.emissiveIntensity = 0.9 + corePulseBoost;
+
+    scrMat.uniforms.uTime.value = elapsed;
+    scrMat.uniforms.uAccent.value.lerp(targetTint, 1 - Math.exp(-6 * dt));
+    scrMat.uniforms.uHover.value += (screenHoverTarget - scrMat.uniforms.uHover.value) * (1 - Math.exp(-8 * dt));
 
     motePoints.rotation.y = Math.sin(elapsed * 0.08) * 0.05;
     motePoints.position.y = Math.sin(elapsed * 0.25) * 0.08;
 
+    rigSpinVel *= Math.exp(-4.2 * dt);
+    rigSpinAngle += (0.28 * orbitMult + rigSpinVel) * dt;
     const activeRig = rigs[activeRigKey];
     if (activeRig) {
-      activeRig.rotation.y = elapsed * 0.28;
+      activeRig.rotation.y = rigSpinAngle;
       activeRig.position.y = Math.sin(elapsed * 0.9) * 0.07;
+      if (activeRigKey !== 'geo') activeRig.scale.setScalar(0.88 + sandboxScale * 0.12);
     }
 
     if (mixProgress < 1) {
-      mixProgress = Math.min(1, mixProgress + dt * 3.0);
+      mixProgress = Math.min(1, mixProgress + dt * 2.2);
       roomMat.uniforms.uMix.value = mixProgress * mixProgress * (3 - 2 * mixProgress);
     }
     if (fadeProgress < 1) {
       fadeProgress = Math.min(1, fadeProgress + dt * 4.5);
       scrMat.uniforms.uFade.value = fadeProgress;
     }
-    return true; // Gentle live ambiance loop
+    return true;
   };
 
   return {
     group,
+    scrMesh,
+    plinthCollider,
+    setScreenPointer,
+    spinPlinth,
+    setXray,
+    setSandboxScale,
+    setOrbitMult,
+    pulseNode,
     setProject,
     update,
     dispose: () => disposables.forEach((d) => d.dispose()),

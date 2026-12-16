@@ -6,6 +6,48 @@ import { createVaultScene } from './vault/VaultScene';
 import { VAULT_ROOMS } from './vault/gallery';
 import TOOL_ICONS from '../data/toolIcons.json';
 
+const TOOL_TOKENS = {
+  'Cloudflare Workers & D1': ['cloudflare', 'd1'],
+  'Three.js / WebGL': ['three.js', 'webgl'],
+  'Vector DBs (Pinecone, Chroma)': ['vector db', 'pinecone', 'chroma'],
+  'OpenAI / Gemini APIs': ['chatgpt', 'llm', 'ai'],
+  'RAG & Vector Pipelines': ['vector', 'rag'],
+  'REST / JMAP / MQTT': ['mqtt', 'jmap', 'api'],
+  'Stalwart Mail (SMTP/IMAP/JMAP)': ['stalwart'],
+  'Eclipse Theia / Monaco': ['theia', 'monaco'],
+  'MediaPipe (60fps Vision)': ['mediapipe'],
+  'Embedded Git (dugite)': ['dugite', 'git'],
+  'React Native (Expo)': ['react native'],
+  'Python (PySide6)': ['python', 'pyside6'],
+  'Docker & Compose': ['docker'],
+  'GitHub Actions CI/CD': ['github actions'],
+  'nginx / Caddy': ['nginx', 'caddy'],
+  'Prisma & PostgreSQL': ['prisma', 'postgres'],
+  'SQLite / op-sqlite': ['sqlite'],
+  'Lerna / pnpm Monorepos': ['lerna', 'pnpm'],
+  'Linux / PM2': ['pm2'],
+  'Kotlin (Android)': ['kotlin'],
+  'Electron (vite / builder)': ['electron'],
+  'JavaScript (ES6+)': ['javascript', 'react', 'node'],
+};
+
+function findMatchingSystems(toolName) {
+  const tokens =
+    TOOL_TOKENS[toolName] ||
+    toolName
+      .toLowerCase()
+      .replace(/\(.*\)/, '')
+      .split(/[/&,]+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length > 1);
+  return projects
+    .map((proj, idx) => ({ proj, idx }))
+    .filter(({ proj }) => {
+      const hay = `${proj.title} ${proj.description} ${(proj.tech || []).join(' ')} ${(proj.highlights || []).join(' ')}`.toLowerCase();
+      return tokens.some((tok) => hay.includes(tok));
+    });
+}
+
 const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'live', label: 'Live & edge AI', match: (c) => /LIVE|EDGE/i.test(c) },
@@ -44,7 +86,17 @@ const hasWebGL = () => {
   }
 };
 
-function VaultGalleryCanvas({ selected, slide, onIntroDone, skipRef }) {
+function VaultGalleryCanvas({
+  selected,
+  slide,
+  xray,
+  terrainScale,
+  orbitMult,
+  canvasCtrlRef,
+  onIntroDone,
+  onScreenClick,
+  skipRef,
+}) {
   const canvasRef = useRef(null);
   const ctrlRef = useRef(null);
 
@@ -52,13 +104,18 @@ function VaultGalleryCanvas({ selected, slide, onIntroDone, skipRef }) {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const ctrl = createVaultScene(canvas, projects, { onIntroDone, reduceMotion });
+    const ctrl = createVaultScene(canvas, projects, { onIntroDone, onScreenClick, reduceMotion });
     ctrlRef.current = ctrl;
+    if (canvasCtrlRef) canvasCtrlRef.current = ctrl;
     skipRef.current = ctrl.skipIntro;
     ctrl.selectProject(selected, slide);
+    ctrl.setXray?.(xray);
+    ctrl.setSandboxScale?.(terrainScale);
+    ctrl.setOrbitMult?.(orbitMult);
     return () => {
       skipRef.current = null;
       ctrlRef.current = null;
+      if (canvasCtrlRef) canvasCtrlRef.current = null;
       ctrl.dispose();
     };
     // Mounted fresh each time the modal opens
@@ -68,6 +125,18 @@ function VaultGalleryCanvas({ selected, slide, onIntroDone, skipRef }) {
   useEffect(() => {
     ctrlRef.current?.selectProject(selected, slide);
   }, [selected, slide]);
+
+  useEffect(() => {
+    ctrlRef.current?.setXray?.(xray);
+  }, [xray]);
+
+  useEffect(() => {
+    ctrlRef.current?.setSandboxScale?.(terrainScale);
+  }, [terrainScale]);
+
+  useEffect(() => {
+    ctrlRef.current?.setOrbitMult?.(orbitMult);
+  }, [orbitMult]);
 
   return <canvas ref={canvasRef} className="vault-canvas" aria-hidden="true" />;
 }
@@ -103,23 +172,31 @@ function VaultGridFallback({ visible }) {
   );
 }
 
-function VaultBody() {
+function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
+  const safeInit = initialProject >= 0 && initialProject < projects.length ? initialProject : 0;
   const [tab, setTab] = useState('systems');
   const [filter, setFilter] = useState('all');
   const [stackLayer, setStackLayer] = useState('all');
-  const [selected, setSelectedRaw] = useState(0);
+  const [selected, setSelectedRaw] = useState(safeInit);
   const [slide, setSlide] = useState(0);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [opened, setOpened] = useState(() => new Set([0]));
+  const [opened, setOpened] = useState(() => new Set([safeInit]));
   const [webgl] = useState(hasWebGL);
   const [inside, setInside] = useState(false);
+  const [terrainScale, setTerrainScale] = useState(1);
+  const [orbitMult, setOrbitMult] = useState(1);
   const skipRef = useRef(null);
+  const canvasCtrlRef = useRef(null);
   const onIntroDone = useCallback(() => setInside(true), []);
 
   const setSelected = useCallback((i) => {
     setSelectedRaw(i);
     setSlide(0);
     setOpened((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
+  }, []);
+
+  const handleScreenClick = useCallback(() => {
+    setDetailsOpen((d) => !d);
   }, []);
 
   const activeFilter = FILTERS.find((f) => f.id === filter) || FILTERS[0];
@@ -146,7 +223,12 @@ function VaultBody() {
   };
 
   const onKeyDown = (e) => {
-    if (tab !== 'systems' || e.target.closest('[role="tablist"], [role="group"]')) return;
+    if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      onToggleXray?.();
+      return;
+    }
+    if (tab !== 'systems' || e.target.closest('[role="tablist"], [role="group"], input')) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
       move(1);
@@ -162,13 +244,36 @@ function VaultBody() {
   const totalSlides = p.shots?.length || 1;
   const pct = Math.round((opened.size / projects.length) * 100);
 
+  // Auto-advance multi-screen projects (e.g. Wanderly / AI Decor / Amore) when browsing Systems
+  useEffect(() => {
+    if (tab !== 'systems' || totalSlides <= 1 || detailsOpen || !inside) return undefined;
+    const id = setInterval(() => setSlide((s) => (s + 1) % totalSlides), 5200);
+    return () => clearInterval(id);
+  }, [tab, totalSlides, detailsOpen, inside]);
+
+  const jumpFromTool = (idx) => {
+    setFilter('all');
+    setSelected(idx);
+    setTab('systems');
+  };
+
   return (
     <div className="vault-shell" data-inside={inside || !webgl || undefined} onKeyDown={onKeyDown}>
       <div className="vault-top-scrim" aria-hidden="true" />
 
       {webgl && (
         <div className={tab === 'systems' ? 'contents' : 'vault-dimmed'}>
-          <VaultGalleryCanvas selected={selected} slide={slide} onIntroDone={onIntroDone} skipRef={skipRef} />
+          <VaultGalleryCanvas
+            selected={selected}
+            slide={slide}
+            xray={xray}
+            terrainScale={terrainScale}
+            orbitMult={orbitMult}
+            canvasCtrlRef={canvasCtrlRef}
+            onIntroDone={onIntroDone}
+            onScreenClick={handleScreenClick}
+            skipRef={skipRef}
+          />
         </div>
       )}
 
@@ -213,6 +318,18 @@ function VaultBody() {
         </div>
 
         <div className="flex items-center gap-2">
+          {onToggleXray && (
+            <button
+              type="button"
+              onClick={onToggleXray}
+              aria-pressed={xray}
+              title="Toggle LiDAR Depth X-Ray Vision (Shortcut D)"
+              className={`vault-xray-btn hidden sm:inline-flex ${xray ? 'is-on' : ''}`}
+            >
+              <span>X-Ray</span>
+              <kbd className="kbd">D</kbd>
+            </button>
+          )}
           <div role="tablist" aria-label="Vault sections" className="seg">
             {TABS.map((key) => (
               <button
@@ -336,15 +453,22 @@ function VaultBody() {
                     <ol>
                       {(p.arch || []).map((step, i) => (
                         <li key={step}>
-                          <span className="arch-sheet-n">{String(i + 1).padStart(2, '0')}</span>
-                          {step}
+                          <button
+                            type="button"
+                            onClick={() => canvasCtrlRef.current?.pulseNode?.()}
+                            title="Pulse 3D hologram node"
+                            className="arch-node-btn"
+                          >
+                            <span className="arch-sheet-n">NODE {String(i + 1).padStart(2, '0')}</span>
+                            <span>{step}</span>
+                          </button>
                         </li>
                       ))}
                     </ol>
                     <figcaption>
                       {isConfidential(p)
-                        ? 'Proprietary implementation — internal names and patent mechanisms intentionally omitted.'
-                        : 'End-to-end production pipeline'}
+                        ? 'Click any node to pulse hologram · Proprietary implementation — internal names omitted.'
+                        : 'Click any node to pulse hologram · End-to-end production pipeline'}
                     </figcaption>
                   </div>
                 </section>
@@ -369,6 +493,31 @@ function VaultBody() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  {p.id === 6 && (
+                    <label className="vault-sandbox-slider" title="Live 3D elevation terrain multiplier">
+                      <span>Relief</span>
+                      <input
+                        type="range"
+                        min="0.5"
+                        max="2.5"
+                        step="0.1"
+                        value={terrainScale}
+                        onChange={(e) => setTerrainScale(parseFloat(e.target.value))}
+                        aria-label="3D elevation relief multiplier"
+                      />
+                      <strong>{terrainScale.toFixed(1)}×</strong>
+                    </label>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setOrbitMult((m) => (m === 1 ? 2.2 : m > 1.5 ? 0 : 1))}
+                    className="vault-action-pill hidden sm:inline-flex"
+                    title="Cycle hologram orbit speed (drag plinth directly to spin)"
+                  >
+                    Orbit {orbitMult === 0 ? 'Hold' : orbitMult > 1.5 ? '2.2×' : '1×'}
+                  </button>
+
                   {totalSlides > 1 && (
                     <button
                       type="button"
@@ -468,24 +617,51 @@ function VaultBody() {
                     const icons = TOOL_ICONS[s.name] || [];
                     const [main, detail] = s.name.split(/\s*\((.+)\)\s*$/).filter(Boolean);
                     return (
-                      <li key={s.name} className="tool liquid" title={s.context || s.name}>
-                        <span className="tool-logos" aria-hidden="true">
-                          {icons.length ? (
-                            icons.map((slug) => <img key={slug} src={`/icons/${slug}.svg`} alt="" loading="lazy" />)
+                      <li key={s.name}>
+                        {(() => {
+                          const matches = findMatchingSystems(s.name);
+                          const clickable = matches.length > 0;
+                          const body = (
+                            <>
+                              {clickable && (
+                                <span className="tool-match-pill">
+                                  {matches.length} {matches.length === 1 ? 'system' : 'systems'} ↗
+                                </span>
+                              )}
+                              <span className="tool-logos" aria-hidden="true">
+                                {icons.length ? (
+                                  icons.map((slug) => <img key={slug} src={`/icons/${slug}.svg`} alt="" loading="lazy" />)
+                                ) : (
+                                  <span className="tool-mono">
+                                    {main
+                                      .replace(/[^A-Za-z ]/g, '')
+                                      .split(' ')
+                                      .filter(Boolean)
+                                      .slice(0, 2)
+                                      .map((w) => w[0])
+                                      .join('')}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="tool-name">{main}</span>
+                              {detail && <span className="tool-detail">{detail}</span>}
+                            </>
+                          );
+                          return clickable ? (
+                            <button
+                              type="button"
+                              onClick={() => jumpFromTool(matches[0].idx)}
+                              className="tool liquid w-full cursor-pointer text-center"
+                              title={`${s.context || s.name} — click to inspect ${matches[0].proj.title} in 3D`}
+                            >
+                              {body}
+                            </button>
                           ) : (
-                            <span className="tool-mono">
-                              {main
-                                .replace(/[^A-Za-z ]/g, '')
-                                .split(' ')
-                                .filter(Boolean)
-                                .slice(0, 2)
-                                .map((w) => w[0])
-                                .join('')}
-                            </span>
-                          )}
-                        </span>
-                        <span className="tool-name">{main}</span>
-                        {detail && <span className="tool-detail">{detail}</span>}
+                            <div className="tool liquid" title={s.context || s.name}>
+                              {body}
+                            </div>
+                          );
+                        })()}
                       </li>
                     );
                   })}
@@ -501,10 +677,10 @@ function VaultBody() {
   );
 }
 
-export default function SystemsVaultModal({ open, onClose }) {
+export default function SystemsVaultModal({ open, onClose, initialProject = 0, xray = false, onToggleXray }) {
   return (
     <ModalDialog open={open} onClose={onClose} labelledBy="vault-title" className="vault">
-      <VaultBody />
+      <VaultBody key={open ? `open-${initialProject}` : 'closed'} initialProject={initialProject} xray={xray} onToggleXray={onToggleXray} />
     </ModalDialog>
   );
 }

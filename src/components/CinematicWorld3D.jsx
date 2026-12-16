@@ -90,9 +90,13 @@ const planeVertex = /* glsl */ `
 
 const planeFragment = /* glsl */ `
   uniform sampler2D uMap;
+  uniform sampler2D uDepth;
   uniform vec3 uTint;
   uniform vec3 uRim;
   uniform float uBright;
+  uniform float uXray;
+  uniform float uTime;
+  uniform vec2 uMouse;
   varying vec2 vUv;
   varying float vDepth;
   void main() {
@@ -101,6 +105,44 @@ const planeFragment = /* glsl */ `
     // Grade: deepen the far wall, keep near objects true, cool shadows toward the act accent.
     col *= mix(0.72, 1.0, smoothstep(0.15, 0.6, vDepth)) * mix(1.0, 0.7, smoothstep(0.75, 1.0, vDepth));
     col += mix(uTint, uRim, 0.5) * 0.035 * (1.0 - smoothstep(0.0, 0.35, lum));
+
+    // LiDAR Volumetric Depth X-Ray Vision: Sobel silhouette edges + CAD wireframe + scan beam + optical lens
+    if (uXray > 0.005) {
+      vec2 px = vec2(1.0 / 1024.0, 1.0 / 576.0);
+      float dN = texture2D(uDepth, vUv + vec2(0.0, px.y)).r;
+      float dS = texture2D(uDepth, vUv - vec2(0.0, px.y)).r;
+      float dE = texture2D(uDepth, vUv + vec2(px.x, 0.0)).r;
+      float dW = texture2D(uDepth, vUv - vec2(px.x, 0.0)).r;
+      float depthEdge = clamp((abs(dN - dS) + abs(dE - dW)) * 18.0, 0.0, 1.0);
+
+      vec3 cE = texture2D(uMap, vUv + vec2(px.x * 1.4, 0.0)).rgb;
+      vec3 cN = texture2D(uMap, vUv + vec2(0.0, px.y * 1.4)).rgb;
+      float colEdge = smoothstep(0.05, 0.22, length(col - cE) + length(col - cN));
+
+      float rings = pow(1.0 - smoothstep(0.0, 0.1, abs(fract(vDepth * 26.0) - 0.5)), 2.2);
+      float majorX = 1.0 - smoothstep(0.0, 0.03, abs(fract(vUv.x * 24.0) - 0.5));
+      float majorY = 1.0 - smoothstep(0.0, 0.03, abs(fract(vUv.y * 13.5) - 0.5));
+      float minorX = 1.0 - smoothstep(0.0, 0.055, abs(fract(vUv.x * 96.0) - 0.5));
+      float minorY = 1.0 - smoothstep(0.0, 0.055, abs(fract(vUv.y * 54.0) - 0.5));
+      float grid = max(majorX, majorY) * 0.24 + max(minorX, minorY) * 0.06;
+
+      float scanPos = fract(uTime * 0.22);
+      float scanDist = abs(vDepth - scanPos);
+      float laser = exp(-scanDist * 48.0) * 1.3 + exp(-scanDist * 14.0) * 0.2;
+
+      vec3 deepNavy = vec3(0.016, 0.028, 0.058);
+      vec3 cyanHolo = vec3(0.42, 0.88, 1.0);
+      vec3 wireColor = mix(cyanHolo, uTint, 0.35 + 0.35 * sin(vDepth * 6.283));
+
+      vec3 topo = mix(deepNavy, wireColor * 0.22, vDepth * 0.65);
+      topo += cyanHolo * depthEdge * 0.95;
+      topo += mix(uTint, vec3(0.92, 0.97, 1.0), 0.45) * colEdge * 0.56;
+      topo += uTint * rings * 0.52;
+      topo += vec3(0.32, 0.70, 0.98) * grid;
+      topo += mix(cyanHolo, uTint, 0.45) * laser;
+      col = mix(col, topo, uXray);
+    }
+
     float vx = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
     float vy = smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
     col *= mix(0.55, 1.0, smoothstep(0.0, 0.38, vUv.y));
@@ -253,6 +295,7 @@ export default function CinematicWorld3D({ onOpenNote }) {
       showProduct(window.__activeProduct || 'kairos');
     };
 
+    const planeMats = [];
     CHAPTERS.forEach((ch, idx) => {
       const tex = texLoader.load(ch.img);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -280,6 +323,9 @@ export default function CinematicWorld3D({ onOpenNote }) {
           uTint: { value: new THREE.Color(ch.tint) },
           uRim: { value: rimColor },
           uBright: { value: post ? 0.78 : 0.62 },
+          uXray: { value: 0 },
+          uTime: { value: 0 },
+          uMouse: { value: new THREE.Vector2(0.5, 0.5) },
         },
         vertexShader: planeVertex,
         fragmentShader: planeFragment,
@@ -288,6 +334,7 @@ export default function CinematicWorld3D({ onOpenNote }) {
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(planeX(idx), 0.2, planeZ(idx));
       scene.add(mesh);
+      planeMats.push(mat);
       disposables.push(geo, mat, tex, depthTex);
     });
 
@@ -383,17 +430,64 @@ export default function CinematicWorld3D({ onOpenNote }) {
     const lookCurve = new THREE.CatmullRomCurve3(lookStops, false, 'centripetal');
     const lastIdx = CHAPTERS.length - 1;
 
-    /* ── Ambient dust (fine motes in the light) ───────────────────── */
-    const dustCount = lowPower ? 320 : 700;
+    /* ── Ambient GPU magnetic dust (cursor curl & swirl physics) ──── */
+    const dustCount = lowPower ? 320 : 720;
     const dustPos = new Float32Array(dustCount * 3);
+    const dustSeed = new Float32Array(dustCount);
     for (let i = 0; i < dustCount; i++) {
       dustPos[i * 3] = (Math.random() - 0.5) * 16;
       dustPos[i * 3 + 1] = (Math.random() - 0.5) * 8;
       dustPos[i * 3 + 2] = 8 - Math.random() * (SPACING * CHAPTERS.length + 6);
+      dustSeed[i] = Math.random();
     }
     const dustGeo = new THREE.BufferGeometry();
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-    const dustMat = new THREE.PointsMaterial({ color: 0xfef3c7, size: 0.03, transparent: true, opacity: 0.35, depthWrite: false });
+    dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dustSeed, 1));
+    const dustMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(0xfef3c7) },
+        uTime: { value: 0 },
+        uMouse: { value: new THREE.Vector2(0, 0) },
+        uPixelRatio: { value: pixelRatio },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aSeed;
+        uniform float uTime;
+        uniform vec2 uMouse;
+        uniform float uPixelRatio;
+        varying float vAlpha;
+        void main() {
+          vec3 p = position;
+          p.x += sin(uTime * 0.45 + aSeed * 12.0) * 0.18;
+          p.y += cos(uTime * 0.38 + aSeed * 9.0) * 0.14;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          vec4 clip = projectionMatrix * mv;
+          vec2 ndc = clip.xy / max(0.001, clip.w);
+          vec2 diff = uMouse - ndc;
+          float d = length(diff);
+          float pull = smoothstep(0.45, 0.0, d);
+          // Subtle orbital swirl & magnetic attraction in screen space
+          vec2 tang = vec2(-diff.y, diff.x);
+          clip.xy += (diff * 0.16 + tang * 0.11) * pull * clip.w;
+          gl_Position = clip;
+          gl_PointSize = clamp((16.0 + aSeed * 14.0 + pull * 14.0) * uPixelRatio / max(1.0, -mv.z), 1.5, 9.0);
+          vAlpha = (0.28 + 0.35 * aSeed + pull * 0.45) * smoothstep(55.0, 2.0, -mv.z);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          float soft = pow(1.0 - d * 2.0, 1.8);
+          gl_FragColor = vec4(uColor, soft * vAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
     const dustPoints = new THREE.Points(dustGeo, dustMat);
     scene.add(dustPoints);
     disposables.push(dustGeo, dustMat);
@@ -434,13 +528,27 @@ export default function CinematicWorld3D({ onOpenNote }) {
     ro.observe(document.body);
 
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+    let xrayTarget = 0;
+    let xrayCurrent = 0;
     const onPointerMove = (e) => {
       if (reduceMotion) return;
       pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
       pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
       wake();
     };
+    const onOrientation = (e) => {
+      if (reduceMotion || e.gamma == null || e.beta == null) return;
+      pointer.tx = THREE.MathUtils.clamp(e.gamma / 28, -1, 1);
+      pointer.ty = THREE.MathUtils.clamp((e.beta - 38) / 28, -1, 1);
+      wake();
+    };
+    const onXray = (e) => {
+      xrayTarget = e.detail ? 1 : 0;
+      wake(12);
+    };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('deviceorientation', onOrientation, { passive: true });
+    window.addEventListener('world:xray', onXray);
 
     const onResize = () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -476,6 +584,8 @@ export default function CinematicWorld3D({ onOpenNote }) {
     const proj = new THREE.Vector3();
     const cream = new THREE.Color(0xfef3c7);
     let roll = 0;
+    let smoothImpulse = 0;
+    let lastFov = 46;
     let rafId = 0;
 
     const tick = (now) => {
@@ -511,6 +621,16 @@ export default function CinematicWorld3D({ onOpenNote }) {
       roll += (targetRoll - roll) * camAlpha;
       camera.rotateZ(roll);
 
+      const rawImpulse = reduceMotion ? 0 : THREE.MathUtils.clamp(Math.abs(cam.target - cam.t) * 18, 0, 1);
+      smoothImpulse += (rawImpulse - smoothImpulse) * (1 - Math.exp(-8 * dt));
+      xrayCurrent += (xrayTarget - xrayCurrent) * (1 - Math.exp(-8 * dt));
+      const targetFov = 46 + smoothImpulse * 2.2;
+      if (Math.abs(targetFov - lastFov) > 0.02) {
+        lastFov = targetFov;
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
+
       // Still settling? Keep drawing. Otherwise rest until something wakes us.
       const settling =
         !filesDone ||
@@ -519,6 +639,8 @@ export default function CinematicWorld3D({ onOpenNote }) {
         Math.abs(cam.dollyTarget - cam.dolly) > 1e-4 ||
         Math.abs(pointer.tx - pointer.x) > 1e-3 ||
         Math.abs(pointer.ty - pointer.y) > 1e-3 ||
+        Math.abs(xrayTarget - xrayCurrent) > 1e-3 ||
+        (xrayCurrent > 0.005 && !reduceMotion) ||
         Math.abs(targetRoll - roll) > 1e-4 ||
         screens.some((sc) => sc.uniforms.uMix.value < 1);
       if (settling) wake(2);
@@ -530,7 +652,14 @@ export default function CinematicWorld3D({ onOpenNote }) {
       const i0 = Math.floor(Math.min(s, lastIdx - 0.0001));
       if (route) route.uniforms.uStory.value = s;
       rimColor.copy(tints[i0]).lerp(tints[Math.min(lastIdx, i0 + 1)], s - i0);
-      dustMat.color.copy(rimColor).lerp(cream, 0.6);
+      dustMat.uniforms.uColor.value.copy(rimColor).lerp(cream, 0.6);
+      dustMat.uniforms.uTime.value = elapsed;
+      dustMat.uniforms.uMouse.value.set(pointer.x, -pointer.y);
+      planeMats.forEach((m) => {
+        m.uniforms.uXray.value = xrayCurrent;
+        m.uniforms.uTime.value = elapsed;
+        m.uniforms.uMouse.value.set(pointer.x * 0.38 + 0.5, 0.5 - pointer.y * 0.35);
+      });
       if (!reduceMotion) dustPoints.rotation.z = Math.sin(elapsed * 0.05) * 0.03;
 
       screens.forEach((sc) => {
@@ -561,7 +690,7 @@ export default function CinematicWorld3D({ onOpenNote }) {
         el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
       });
 
-      if (post) post.render(elapsed);
+      if (post) post.render(elapsed, smoothImpulse);
       else renderer.render(scene, camera);
     };
     rafId = requestAnimationFrame(tick);
@@ -572,6 +701,8 @@ export default function CinematicWorld3D({ onOpenNote }) {
       ro.disconnect();
       window.removeEventListener('product:select', onProduct);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('deviceorientation', onOrientation);
+      window.removeEventListener('world:xray', onXray);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       disposables.forEach((d) => d.dispose());

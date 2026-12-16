@@ -12,6 +12,7 @@ const FilmShader = {
     tDiffuse: { value: null },
     uTime: { value: 0 },
     uGrain: { value: 0.02 },
+    uChromatic: { value: 0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -21,12 +22,13 @@ const FilmShader = {
     uniform sampler2D tDiffuse;
     uniform float uTime;
     uniform float uGrain;
+    uniform float uChromatic;
     varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec2 c = vUv - 0.5;
       float r2 = dot(c, c);
-      vec2 off = c * r2 * 0.012;
+      vec2 off = c * r2 * (0.012 + uChromatic * 0.05);
       vec3 col;
       col.r = texture2D(tDiffuse, vUv - off).r;
       col.g = texture2D(tDiffuse, vUv).g;
@@ -51,8 +53,9 @@ export function createPostFX(renderer, scene, camera) {
 
   return {
     composer,
-    render: (time) => {
+    render: (time, chromatic = 0) => {
       film.uniforms.uTime.value = time;
+      film.uniforms.uChromatic.value = chromatic;
       composer.render();
     },
     setSize: (w, h) => {

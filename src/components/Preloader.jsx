@@ -57,6 +57,9 @@ export default function Preloader() {
   const [phase, setPhase] = useState('loading'); // loading → greeting → leaving
   const [word, setWord] = useState(0);
   const barRef = useRef(null);
+  const sparkRef = useRef(null);
+  const pctRef = useRef(null);
+  const wpRefs = useRef([]);
 
   // centre word flips through the languages while loading
   useEffect(() => {
@@ -93,6 +96,11 @@ export default function Preloader() {
       last = now;
       display += (target - display) * (1 - Math.exp(-dt * (done ? 8 : 4)));
       if (barRef.current) barRef.current.style.transform = `scaleX(${display})`;
+      if (sparkRef.current) sparkRef.current.style.left = `${(display * 100).toFixed(2)}%`;
+      if (pctRef.current) pctRef.current.textContent = `${Math.round(display * 100)}%`;
+      wpRefs.current.forEach((node, idx) => {
+        if (node) node.dataset.lit = display >= idx * 0.48 - 0.04 ? '1' : '0';
+      });
       if (done && display > 0.99 && now > minShow) {
         setPhase('greeting');
         timers.push(setTimeout(() => setPhase('leaving'), 1100));
@@ -136,12 +144,19 @@ export default function Preloader() {
       </div>
 
       <div className="preloader-foot shell" aria-hidden="true">
-        <div className="h-px w-full bg-[var(--line)]">
-          <div ref={barRef} className="h-px origin-left bg-[var(--amber)]" style={{ transform: 'scaleX(0)' }} />
+        <div className="pre-route-track">
+          <div ref={barRef} className="pre-route-fill" style={{ transform: 'scaleX(0)' }} />
+          <div ref={sparkRef} className="pre-route-spark" style={{ left: '0%' }} />
+          <span ref={(el) => { wpRefs.current[0] = el; }} className="pre-wp" style={{ left: '0%' }} data-lit="1" />
+          <span ref={(el) => { wpRefs.current[1] = el; }} className="pre-wp" style={{ left: '50%' }} data-lit="0" />
+          <span ref={(el) => { wpRefs.current[2] = el; }} className="pre-wp" style={{ left: '100%' }} data-lit="0" />
         </div>
-        <div className="mt-3 flex justify-between gap-4 text-[0.8rem] text-[var(--dim)]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-4 text-[0.78rem] text-[var(--dim)]">
           <span className="lead text-[0.95rem] text-[var(--paper-2)]">A story in five acts</span>
-          <span>Odisha, Pune, Hyderabad</span>
+          <div className="flex items-center gap-3 font-[family-name:var(--mono)] text-[0.72rem]">
+            <span>Odisha → Pune → Hyderabad</span>
+            <span ref={pctRef} className="tabular-nums text-[var(--amber)]">0%</span>
+          </div>
         </div>
       </div>
     </div>

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { CHAPTERS } from '../data/chapters';
 
-export default function Navbar({ activeAct = 0, onOpenVault }) {
+export default function Navbar({
+  activeAct = 0,
+  onOpenVault,
+  xray = false,
+  onToggleXray,
+}) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -36,7 +41,7 @@ export default function Navbar({ activeAct = 0, onOpenVault }) {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button type="button" onClick={onOpenVault} className="vault-btn liquid hidden sm:inline-flex" aria-keyshortcuts="V Control+K Meta+K">
+            <button type="button" onClick={() => onOpenVault?.(0)} className="vault-btn liquid hidden sm:inline-flex" aria-keyshortcuts="V">
               Vault <kbd className="kbd">V</kbd>
             </button>
             <a href="#schedule" className="btn btn-sm hidden md:inline-flex">
@@ -69,7 +74,17 @@ export default function Navbar({ activeAct = 0, onOpenVault }) {
             type="button"
             onClick={() => {
               closeMenu();
-              onOpenVault?.();
+              onToggleXray?.();
+            }}
+            className="btn-ghost col-span-2 justify-center"
+          >
+            {xray ? 'Depth X-Ray: ON' : 'Depth X-Ray'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              closeMenu();
+              onOpenVault?.(0);
             }}
             className="btn-ghost col-span-2 justify-center"
           >
