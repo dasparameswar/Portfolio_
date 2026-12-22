@@ -33,6 +33,7 @@ const ROWS = [
 
 /* Projects whose public page was captured at full length: the set scrolls through the real product. */
 const PAGES = { 1: 'kairos', 4: 'careeros', 5: 'cohors', 14: 'wanderly' };
+export const PAGE_PROJECTS = PAGES;
 
 const FOV = 32;
 const COLS = 4;
@@ -403,7 +404,6 @@ export function createVaultScene(canvas, projects, { onIntroDone, onScreenClick,
         const cell = new THREE.Vector4((slot % COLS) / COLS, 1 - (Math.floor(slot / COLS) + 1) / COLS, 1 / COLS, 1 / COLS);
         set.index = index;
         set.uniforms.uKind.value = 1;
-        set.uniforms.uCard.value = p.shots ? 0 : 1;
         set.uniforms.uCell.value.copy(cell);
         // slide 0 is the atlas cell (or the live page once it loads); further slides are the project's other captures
         set.slides = [{ texture: atlas, cell }];
@@ -461,9 +461,18 @@ export function createVaultScene(canvas, projects, { onIntroDone, onScreenClick,
     const m = new THREE.Matrix4().lookAt(pos, WALL_LOOK, camera.up);
     return { pos, quat: new THREE.Quaternion().setFromRotationMatrix(m) };
   };
-  /* Right up at the glass, close enough that the picture is the whole view. */
+  /*
+   * Up at the glass. The brief takes the left of a wide window (or the lower half of a narrow
+   * one), so the tube is framed in the space that is left, whole and uncovered.
+   */
+  const insideFrame = () => {
+    const wide = size.w >= 768;
+    // how much of the view's width the tube spans, capped so its 4:3 height also fits
+    const span = wide ? Math.min(0.55, (0.8 * size.h) / (0.75 * size.w)) : Math.min(0.92, (0.4 * size.h) / (0.75 * size.w));
+    return { span, dx: wide ? 0.2 * size.w : 0, dy: wide ? 0.03 * size.h : 0.24 * size.h };
+  };
   const glassPose = (set) => {
-    const dist = (set.width * 0.86) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * camera.aspect);
+    const dist = set.width / (insideFrame().span * 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * camera.aspect);
     const pos = set.center.clone().addScaledVector(set.normal, dist);
     const m = new THREE.Matrix4().lookAt(pos, set.center, camera.up);
     return { pos, quat: new THREE.Quaternion().setFromRotationMatrix(m) };
@@ -516,9 +525,16 @@ export function createVaultScene(canvas, projects, { onIntroDone, onScreenClick,
   const onLeave = () => {
     hovered = null;
   };
+  // inside a set that shows a real page, the wheel reads down the page
+  const onWheel = (e) => {
+    if (!at?.page || near < 0.9) return;
+    e.preventDefault();
+    at.page.manual = THREE.MathUtils.clamp((at.page.manual ?? at.page.along ?? 0) + e.deltaY * 0.0006, 0, 1);
+  };
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerleave', onLeave);
   canvas.addEventListener('click', onClick);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
 
   /* ── Picture ──────────────────────────────────────────────────── */
   let composer = null;
@@ -607,24 +623,34 @@ export function createVaultScene(canvas, projects, { onIntroDone, onScreenClick,
       near = 0;
     }
 
-    // From across the room the stack sits clear of the directory (left) and the exhibit bar (foot).
-    // That offset eases away as the camera reaches the glass, so the picture then fills the view.
+    // From across the room the stack sits clear of the directory (left) and the console (foot).
+    // Up at the glass it moves over to the space beside the brief instead.
     const wide = size.w >= 768;
-    const dx = wide ? (Math.min(326, size.w * 0.28) + 34) / 2 : 0;
-    const dy = wide ? -12 : -30;
-    camera.setViewOffset(size.w, size.h, -dx * (1 - near), dy * (1 - near), size.w, size.h);
+    const frame = insideFrame();
+    const wallDx = wide ? (Math.min(326, size.w * 0.28) + 34) / 2 : 0;
+    const wallDy = wide ? -12 : -30;
+    camera.setViewOffset(
+      size.w,
+      size.h,
+      -THREE.MathUtils.lerp(wallDx, frame.dx, near),
+      THREE.MathUtils.lerp(wallDy, frame.dy, near),
+      size.w,
+      size.h
+    );
 
     for (const set of sets) {
       set.uniforms.uTime.value = t;
       const here = set === at;
       const focus = hovered ? (set === hovered ? 1.35 : 0.7) : set === selected ? 1.25 : selected ? 0.82 : 1;
-      const goal = set.index >= 0 ? (here ? 1.3 - near * 0.5 : 1.3 * focus) : 0.85;
+      const goal = set.index >= 0 ? (here ? 1.3 + near * 0.2 : 1.3 * focus) : 0.85;
       set.uniforms.uGain.value += (goal - set.uniforms.uGain.value) * (1 - Math.exp(-dt * 8));
       set.uniforms.uClean.value = here ? THREE.MathUtils.smoothstep(near, 0.6, 1) : 0;
       if (set.page) {
-        // drift down the page and back, like someone reading it
-        const along = 0.5 - 0.5 * Math.cos(t * 0.11 + set.page.phase);
-        set.uniforms.uCell.value.set(0, (1 - set.page.span) * (1 - along), 1, set.page.span);
+        // drift down the page and back, like someone reading it, until the visitor scrolls it themselves
+        const drift = 0.5 - 0.5 * Math.cos(t * 0.11 + set.page.phase);
+        const goal = set.page.manual ?? drift;
+        set.page.along = (set.page.along ?? goal) + (goal - (set.page.along ?? goal)) * (1 - Math.exp(-dt * 6));
+        set.uniforms.uCell.value.set(0, (1 - set.page.span) * (1 - set.page.along), 1, set.page.span);
       }
     }
 
@@ -694,6 +720,7 @@ export function createVaultScene(canvas, projects, { onIntroDone, onScreenClick,
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerleave', onLeave);
       canvas.removeEventListener('click', onClick);
+      canvas.removeEventListener('wheel', onWheel);
       mirror?.getRenderTarget().dispose();
       mirror?.material.dispose();
       composer?.dispose();

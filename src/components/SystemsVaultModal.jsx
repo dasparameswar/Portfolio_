@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { projects, skills } from '../data/portfolioData';
 import ModalDialog from './ModalDialog';
 import { handleTabKeys } from './tabKeys';
-import { createVaultScene } from './vault/ControlRoom';
+import { createVaultScene, PAGE_PROJECTS } from './vault/ControlRoom';
 import TOOL_ICONS from '../data/toolIcons.json';
 
 const TOOL_TOKENS = {
@@ -67,6 +67,16 @@ const SKILL_GROUPS = [
 
 /* Which bank of the wall a project belongs to, shown as a small label. */
 const BANKS = { live: 'Live & SaaS', classified: 'Signal locked', mobile3d: 'Mobile & 3D', infra: 'Infrastructure' };
+
+/* Sites that allow being opened inside another page. The rest send a header that forbids it. */
+const EMBEDDABLE = ['career.opulentvidya.com', 'aidecorauto.netlify.app'];
+const canEmbed = (url) => {
+  try {
+    return EMBEDDABLE.includes(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+};
 
 const TABS = ['systems', 'stack'];
 const toolCount = SKILL_GROUPS.reduce((n, g) => n + (skills[g.key] || []).length, 0);
@@ -162,6 +172,7 @@ function VaultBody({ initialProject = 0, onToggleXray }) {
   const [opened, setOpened] = useState(() => new Set([safeInit]));
   const [webgl] = useState(hasWebGL);
   const [inside, setInside] = useState(false);
+  const [embed, setEmbed] = useState(null);
   const onIntroDone = useCallback(() => setInside(true), []);
 
   const setSelected = useCallback((i) => {
@@ -227,6 +238,8 @@ function VaultBody({ initialProject = 0, onToggleXray }) {
   const links = p.links || (p.url ? [{ label: p.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: p.url }] : []);
   const totalSlides = p.shots?.length || 1;
   const pct = Math.round((opened.size / projects.length) * 100);
+  // the set is showing the product's real page (first screen only), which can be scrolled from inside
+  const livePage = Boolean(PAGE_PROJECTS[p.id]) && slide === 0;
 
   // Auto-advance multi-screen projects (e.g. Wanderly / AI Decor / Amore) when browsing Systems
   useEffect(() => {
@@ -242,7 +255,7 @@ function VaultBody({ initialProject = 0, onToggleXray }) {
   };
 
   return (
-    <div className="vault-shell" data-inside={inside || !webgl || undefined} onKeyDown={onKeyDown}>
+    <div className="vault-shell" data-inside={inside || !webgl || undefined} data-brief={(detailsOpen && tab === 'systems') || undefined} onKeyDown={onKeyDown}>
       <div className="vault-top-scrim" aria-hidden="true" />
 
       {webgl && (
@@ -371,59 +384,85 @@ function VaultBody({ initialProject = 0, onToggleXray }) {
                 </ul>
               </aside>
 
-              {/* Expandable Dossier Sheet (Architecture + Highlights + Confidential notes) */}
+              {/* Inside a set: a slim brief on the left, the screen itself clear on the right */}
               {detailsOpen && (
-                <section className="vault-dossier" aria-label={`${p.title} technical dossier`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-[family-name:var(--mono)] text-[0.7rem] uppercase tracking-[0.12em]" style={{ color: p.color }}>
-                        {String(p.id).padStart(2, '0')} · {p.cat} · {p.metrics}
-                      </p>
-                      <h2 className="mt-1 text-[1.2rem] font-extrabold text-[var(--paper)]">{p.title}</h2>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setDetailsOpen(false)}
-                      className="rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 font-[family-name:var(--mono)] text-[0.7rem] text-[var(--paper-2)] hover:text-white"
-                    >
-                      Hide details
-                    </button>
-                  </div>
+                <>
+                  <div className="vault-brief-scrim" aria-hidden="true" />
+                  <section className="vault-brief" aria-label={`${p.title} brief`}>
+                    <p className="vault-brief-eyebrow" style={{ color: p.color }}>
+                      Channel {String(p.id).padStart(2, '0')} · {p.cat} · {p.metrics}
+                    </p>
+                    <h2 className="vault-brief-title">{p.title}</h2>
+                    <p className="vault-brief-lead">{p.description}</p>
+                    <p className="vault-brief-shift">
+                      <span>{p.from}</span> → <span style={{ color: p.color }}>{p.to}</span>
+                    </p>
 
-                  <p className="mt-2 text-[0.86rem] leading-relaxed text-[var(--paper-2)]">{p.description}</p>
-                  <p className="mt-1.5 font-[family-name:var(--mono)] text-[0.74rem] text-[var(--dim)]">
-                    <span className="text-[var(--paper)]">{p.from}</span> → <span style={{ color: p.color }}>{p.to}</span>
-                  </p>
+                    {p.highlights?.length ? (
+                      <ul className="vault-brief-points" style={{ '--accent': p.color }}>
+                        {p.highlights.map((h) => (
+                          <li key={h}>{h}</li>
+                        ))}
+                      </ul>
+                    ) : null}
 
-                  {p.highlights?.length ? (
-                    <ul className="mt-3 space-y-1.5 border-t border-white/10 pt-3 text-[0.82rem] text-[var(--paper-2)]">
-                      {p.highlights.map((h) => (
-                        <li key={h} className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: p.color }} />
-                          <span>{h}</span>
-                        </li>
+                    <ul className="vault-brief-tech">
+                      {(p.tech || []).map((t) => (
+                        <li key={t}>{t}</li>
                       ))}
                     </ul>
-                  ) : null}
+                    <p className="vault-brief-arch">{(p.arch || []).join('  →  ')}</p>
 
-                  <div className="arch-sheet mt-3.5" style={{ '--accent': p.color }}>
-                    <ol>
-                      {(p.arch || []).map((step, i) => (
-                        <li key={step}>
-                          <span className="arch-node-btn">
-                            <span className="arch-sheet-n">NODE {String(i + 1).padStart(2, '0')}</span>
-                            <span>{step}</span>
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                    <figcaption>
+                    <p className="vault-brief-note">
                       {isConfidential(p)
-                        ? 'Proprietary implementation. Internal names omitted.'
-                        : 'End-to-end production pipeline'}
-                    </figcaption>
+                        ? 'Confidential work. The architecture is shown, the product is not.'
+                        : livePage
+                          ? 'That is the real page on the set. Scroll over it to read on.'
+                          : null}
+                    </p>
+
+                    {links.length > 0 && (
+                      <div className="vault-brief-row">
+                        {links.map((lnk) =>
+                          canEmbed(lnk.url) ? (
+                            <button key={lnk.url} type="button" className="vault-live-pill" onClick={() => setEmbed(lnk)}>
+                              Use {lnk.label} here
+                            </button>
+                          ) : (
+                            <a key={lnk.url} href={lnk.url} target="_blank" rel="noopener noreferrer" className="vault-live-pill">
+                              {lnk.label} ↗
+                            </a>
+                          )
+                        )}
+                      </div>
+                    )}
+
+                    <div className="vault-brief-row">
+                      <button type="button" onClick={() => move(-1)} className="vault-action-pill">
+                        ← Previous
+                      </button>
+                      <button type="button" onClick={() => move(1)} className="vault-action-pill">
+                        Next →
+                      </button>
+                      <button type="button" onClick={() => setDetailsOpen(false)} className="vault-action-pill">
+                        Back to the room
+                      </button>
+                    </div>
+                  </section>
+                </>
+              )}
+
+              {/* The live product itself, for the sites that allow being opened inside another page */}
+              {embed && (
+                <div className="vault-embed">
+                  <div className="vault-embed-bar">
+                    <span>{embed.label} · the live product, running here</span>
+                    <button type="button" className="vault-action-pill" onClick={() => setEmbed(null)}>
+                      Close
+                    </button>
                   </div>
-                </section>
+                  <iframe src={embed.url} title={`${embed.label}, live`} />
+                </div>
               )}
 
               {/* Bottom console: the selected set's project */}
