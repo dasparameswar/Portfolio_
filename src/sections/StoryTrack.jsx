@@ -24,6 +24,22 @@ function ActTag({ idx }) {
   );
 }
 
+/*
+ * A clear stretch of scroll between two acts. Nothing sits on top of the world
+ * here, so the camera's dive into the next act has the whole screen.
+ */
+function DiveGap({ to }) {
+  const next = CHAPTERS[to];
+  return (
+    <div className="dive-gap" data-dive={to - 1} aria-hidden="true">
+      <p className="dive-cue" style={{ '--act': next.tint }}>
+        <span>Keep scrolling</span>
+        Act {next.num} · {next.short}
+      </p>
+    </div>
+  );
+}
+
 export default function StoryTrack({ onActChange, onOpenVault }) {
   useEffect(() => {
     const acts = Array.from(document.querySelectorAll('[data-act-idx]'));
@@ -74,7 +90,7 @@ export default function StoryTrack({ onActChange, onOpenVault }) {
             <div className="mt-7 flex flex-wrap gap-3">
               <a href="#act-2" className="btn">Start the story</a>
               <button type="button" onClick={onOpenVault} className="btn-ghost">
-                Open the vault <kbd className="kbd">V</kbd>
+                Open the Control Room <kbd className="kbd">V</kbd>
               </button>
               <a href={personalInfo.resumeUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost">
                 Résumé (PDF)
@@ -95,6 +111,7 @@ export default function StoryTrack({ onActChange, onOpenVault }) {
 
         </div>
       </section>
+      <DiveGap to={1} />
 
       {/* ── ACT II · Transcript: a narrow ruled panel on the right ── */}
       <section id="act-2" data-act-idx="1" className="shell flex min-h-[88svh] items-center justify-end py-12">
@@ -134,6 +151,7 @@ export default function StoryTrack({ onActChange, onOpenVault }) {
           </ol>
         </article>
       </section>
+      <DiveGap to={2} />
 
       {/* ── ACT III · Ledger: three employers in order, one wide band ── */}
       <section id="act-3" data-act-idx="2" className="shell flex min-h-[100svh] flex-col justify-between gap-8 py-16">
@@ -189,6 +207,7 @@ export default function StoryTrack({ onActChange, onOpenVault }) {
           </div>
         </div>
       </section>
+      <DiveGap to={3} />
 
       {/* ── ACT IV · The workstation: live products on the real screens, one console docked below ── */}
       <section id="act-4" data-act-idx="3" className="shell flex min-h-[100svh] flex-col justify-end pb-10 pt-24">
@@ -197,6 +216,7 @@ export default function StoryTrack({ onActChange, onOpenVault }) {
           <h2 className="mt-3 text-[length:var(--step-2)] text-[var(--paper)]">Shipped under my own name, running today.</h2>
         </ProductShowcase>
       </section>
+      <DiveGap to={4} />
 
       {/* ── ACT V · Studio: contact, estimate and call in one desk ── */}
       <Studio />

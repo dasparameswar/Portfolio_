@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { projects, skills } from '../data/portfolioData';
 import ModalDialog from './ModalDialog';
 import { handleTabKeys } from './tabKeys';
-import { createVaultScene } from './vault/VaultScene';
-import { VAULT_ROOMS } from './vault/gallery';
+import { createVaultScene } from './vault/ControlRoom';
 import TOOL_ICONS from '../data/toolIcons.json';
 
 const TOOL_TOKENS = {
@@ -66,6 +65,9 @@ const SKILL_GROUPS = [
   { key: 'devops', num: '05', short: 'DevOps & Mail', label: 'Containers, Mail & Infra', accent: '#60a5fa' },
 ];
 
+/* Which bank of the wall a project belongs to, shown as a small label. */
+const BANKS = { live: 'Live & SaaS', classified: 'Signal locked', mobile3d: 'Mobile & 3D', infra: 'Infrastructure' };
+
 const TABS = ['systems', 'stack'];
 const toolCount = SKILL_GROUPS.reduce((n, g) => n + (skills[g.key] || []).length, 0);
 const isConfidential = (p) => /confidential/i.test(p.metrics || '');
@@ -86,17 +88,7 @@ const hasWebGL = () => {
   }
 };
 
-function VaultGalleryCanvas({
-  selected,
-  slide,
-  xray,
-  terrainScale,
-  orbitMult,
-  canvasCtrlRef,
-  onIntroDone,
-  onScreenClick,
-  skipRef,
-}) {
+function ControlRoomCanvas({ selected, slide, inside, onReady, onScreenClick }) {
   const canvasRef = useRef(null);
   const ctrlRef = useRef(null);
 
@@ -104,18 +96,12 @@ function VaultGalleryCanvas({
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const ctrl = createVaultScene(canvas, projects, { onIntroDone, onScreenClick, reduceMotion });
+    const ctrl = createVaultScene(canvas, projects, { onIntroDone: onReady, onScreenClick, reduceMotion });
     ctrlRef.current = ctrl;
-    if (canvasCtrlRef) canvasCtrlRef.current = ctrl;
-    skipRef.current = ctrl.skipIntro;
     ctrl.selectProject(selected, slide);
-    ctrl.setXray?.(xray);
-    ctrl.setSandboxScale?.(terrainScale);
-    ctrl.setOrbitMult?.(orbitMult);
+    ctrl.setInside(inside);
     return () => {
-      skipRef.current = null;
       ctrlRef.current = null;
-      if (canvasCtrlRef) canvasCtrlRef.current = null;
       ctrl.dispose();
     };
     // Mounted fresh each time the modal opens
@@ -126,17 +112,10 @@ function VaultGalleryCanvas({
     ctrlRef.current?.selectProject(selected, slide);
   }, [selected, slide]);
 
+  // Opening a project's brief flies the camera up to its set; closing it flies back out.
   useEffect(() => {
-    ctrlRef.current?.setXray?.(xray);
-  }, [xray]);
-
-  useEffect(() => {
-    ctrlRef.current?.setSandboxScale?.(terrainScale);
-  }, [terrainScale]);
-
-  useEffect(() => {
-    ctrlRef.current?.setOrbitMult?.(orbitMult);
-  }, [orbitMult]);
+    ctrlRef.current?.setInside(inside);
+  }, [inside]);
 
   return <canvas ref={canvasRef} className="vault-canvas" aria-hidden="true" />;
 }
@@ -172,7 +151,7 @@ function VaultGridFallback({ visible }) {
   );
 }
 
-function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
+function VaultBody({ initialProject = 0, onToggleXray }) {
   const safeInit = initialProject >= 0 && initialProject < projects.length ? initialProject : 0;
   const [tab, setTab] = useState('systems');
   const [filter, setFilter] = useState('all');
@@ -183,10 +162,6 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
   const [opened, setOpened] = useState(() => new Set([safeInit]));
   const [webgl] = useState(hasWebGL);
   const [inside, setInside] = useState(false);
-  const [terrainScale, setTerrainScale] = useState(1);
-  const [orbitMult, setOrbitMult] = useState(1);
-  const skipRef = useRef(null);
-  const canvasCtrlRef = useRef(null);
   const onIntroDone = useCallback(() => setInside(true), []);
 
   const setSelected = useCallback((i) => {
@@ -195,9 +170,18 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
     setOpened((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
   }, []);
 
-  const handleScreenClick = useCallback(() => {
-    setDetailsOpen((d) => !d);
-  }, []);
+  // Clicking a set picks that project and steps inside it; clicking again while inside steps back out.
+  const handleScreenClick = useCallback(
+    (idx) => {
+      if (idx == null) {
+        setDetailsOpen(false);
+        return;
+      }
+      setSelected(idx);
+      setDetailsOpen(true);
+    },
+    [setSelected]
+  );
 
   const activeFilter = FILTERS.find((f) => f.id === filter) || FILTERS[0];
   const visibleIdx = useMemo(
@@ -239,7 +223,7 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
   };
 
   const p = projects[selected] || projects[0];
-  const room = VAULT_ROOMS[p.room || 'live'] || VAULT_ROOMS.live;
+  const bank = BANKS[p.room] || BANKS.live;
   const links = p.links || (p.url ? [{ label: p.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: p.url }] : []);
   const totalSlides = p.shots?.length || 1;
   const pct = Math.round((opened.size / projects.length) * 100);
@@ -263,45 +247,30 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
 
       {webgl && (
         <div className={tab === 'systems' ? 'contents' : 'vault-dimmed'}>
-          <VaultGalleryCanvas
-            selected={selected}
-            slide={slide}
-            xray={xray}
-            terrainScale={terrainScale}
-            orbitMult={orbitMult}
-            canvasCtrlRef={canvasCtrlRef}
-            onIntroDone={onIntroDone}
-            onScreenClick={handleScreenClick}
-            skipRef={skipRef}
-          />
+          <ControlRoomCanvas selected={selected} slide={slide} inside={detailsOpen} onReady={onIntroDone} onScreenClick={handleScreenClick} />
         </div>
       )}
 
       {webgl && !inside && (
-        <>
-          <div className="vault-title-card" aria-hidden="true">
-            <p className="act-tag" style={{ '--act': '#e8c476' }}>
-              The vault <span className="text-[var(--dim)]">/ behind the story</span>
-            </p>
-            <p className="mt-4 font-[family-name:var(--display)] text-[clamp(2rem,1.2rem+2.6vw,3.6rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-[var(--paper)]">
-              Fourteen systems,
-              <br />
-              four chambers behind one door.
-            </p>
-            <p className="lead mt-4 max-w-[40ch] text-[1.05rem] text-[var(--paper-2)]">
-              Live deployments projected onto the gallery wall alongside redacted proprietary architecture.
-            </p>
-          </div>
-          <button type="button" className="vault-skip" onClick={() => skipRef.current?.()}>
-            Skip intro →
-          </button>
-        </>
+        <div className="vault-title-card" aria-hidden="true">
+          <p className="act-tag" style={{ '--act': '#e8c476' }}>
+            The Control Room <span className="text-[var(--dim)]">/ behind the story</span>
+          </p>
+          <p className="mt-4 font-[family-name:var(--display)] text-[clamp(2rem,1.2rem+2.6vw,3.6rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-[var(--paper)]">
+            Fourteen systems,
+            <br />
+            one wall of screens.
+          </p>
+          <p className="lead mt-4 max-w-[40ch] text-[1.05rem] text-[var(--paper-2)]">
+            Every set is one project. Live products play on the glass; confidential work shows its architecture only.
+          </p>
+        </div>
       )}
 
       <header className="vault-bar">
         <div className="flex min-w-0 items-center gap-3.5">
           <h1 id="vault-title" className="truncate text-[0.98rem] font-extrabold tracking-tight text-[var(--paper)]">
-            The Vault
+            The Control Room
           </h1>
           <span className="hidden h-4 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
           <div className="hidden items-center gap-2.5 sm:flex">
@@ -313,24 +282,12 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
             </span>
           </div>
           <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-[family-name:var(--mono)] text-[0.68rem] text-[var(--cyan)] lg:inline-flex">
-            {room.label}
+            {bank}
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          {onToggleXray && (
-            <button
-              type="button"
-              onClick={onToggleXray}
-              aria-pressed={xray}
-              title="Toggle LiDAR Depth X-Ray Vision (Shortcut D)"
-              className={`vault-xray-btn hidden sm:inline-flex ${xray ? 'is-on' : ''}`}
-            >
-              <span>X-Ray</span>
-              <kbd className="kbd">D</kbd>
-            </button>
-          )}
-          <div role="tablist" aria-label="Vault sections" className="seg">
+          <div role="tablist" aria-label="Control Room sections" className="seg">
             {TABS.map((key) => (
               <button
                 key={key}
@@ -348,7 +305,7 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
             ))}
           </div>
           <form method="dialog">
-            <button className="icon-btn vault-close-btn" aria-label="Close vault" data-autofocus>
+            <button className="icon-btn vault-close-btn" aria-label="Close the Control Room" data-autofocus>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M5 5l14 14M19 5L5 19" />
               </svg>
@@ -361,7 +318,7 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
         <div role="tabpanel" aria-labelledby="vault-tab-systems" className="contents">
           {webgl ? (
             <>
-              {/* Left 14-item Obsidian Directory (anchored over left corridor of all 4 rooms) */}
+              {/* Left 14-item directory: one row per set on the wall */}
               <aside className="vault-dir" aria-label="Systems directory">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                   <div>
@@ -453,37 +410,32 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
                     <ol>
                       {(p.arch || []).map((step, i) => (
                         <li key={step}>
-                          <button
-                            type="button"
-                            onClick={() => canvasCtrlRef.current?.pulseNode?.()}
-                            title="Pulse 3D hologram node"
-                            className="arch-node-btn"
-                          >
+                          <span className="arch-node-btn">
                             <span className="arch-sheet-n">NODE {String(i + 1).padStart(2, '0')}</span>
                             <span>{step}</span>
-                          </button>
+                          </span>
                         </li>
                       ))}
                     </ol>
                     <figcaption>
                       {isConfidential(p)
-                        ? 'Click any node to pulse hologram · Proprietary implementation — internal names omitted.'
-                        : 'Click any node to pulse hologram · End-to-end production pipeline'}
+                        ? 'Proprietary implementation. Internal names omitted.'
+                        : 'End-to-end production pipeline'}
                     </figcaption>
                   </div>
                 </section>
               )}
 
-              {/* Bottom Exhibit Console (sits cleanly below the wall display frame) */}
+              {/* Bottom console: the selected set's project */}
               <footer className="vault-exhibit-bar" aria-live="polite">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[15rem] flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-[family-name:var(--mono)] text-[0.72rem] font-bold" style={{ color: p.color }}>
                       #{String(p.id).padStart(2, '0')} · {p.cat}
                     </span>
                     <span className="font-[family-name:var(--mono)] text-[0.68rem] text-[var(--dim)]">· {p.metrics}</span>
                     <span className="hidden font-[family-name:var(--mono)] text-[0.68rem] text-[var(--cyan)] md:inline">
-                      · {room.label}
+                      · {bank}
                     </span>
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -493,37 +445,12 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {p.id === 6 && (
-                    <label className="vault-sandbox-slider" title="Live 3D elevation terrain multiplier">
-                      <span>Relief</span>
-                      <input
-                        type="range"
-                        min="0.5"
-                        max="2.5"
-                        step="0.1"
-                        value={terrainScale}
-                        onChange={(e) => setTerrainScale(parseFloat(e.target.value))}
-                        aria-label="3D elevation relief multiplier"
-                      />
-                      <strong>{terrainScale.toFixed(1)}×</strong>
-                    </label>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setOrbitMult((m) => (m === 1 ? 2.2 : m > 1.5 ? 0 : 1))}
-                    className="vault-action-pill hidden sm:inline-flex"
-                    title="Cycle hologram orbit speed (drag plinth directly to spin)"
-                  >
-                    Orbit {orbitMult === 0 ? 'Hold' : orbitMult > 1.5 ? '2.2×' : '1×'}
-                  </button>
-
                   {totalSlides > 1 && (
                     <button
                       type="button"
                       onClick={() => setSlide((s) => (s + 1) % totalSlides)}
                       className="vault-action-pill"
-                      title="Cycle live screens on wall"
+                      title="Cycle this set through the project's other screens"
                     >
                       Screen {slide + 1}/{totalSlides} ↻
                     </button>
@@ -547,7 +474,7 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
                     aria-expanded={detailsOpen}
                     className="vault-action-pill"
                   >
-                    {detailsOpen ? 'Close brief' : isConfidential(p) ? 'Why confidential / Arch' : 'Details & Arch'}
+                    {detailsOpen ? 'Step back out' : isConfidential(p) ? 'Step inside · why confidential' : 'Step inside · details'}
                   </button>
 
                   <div className="flex items-center gap-1 border-l border-white/15 pl-2">
@@ -677,10 +604,10 @@ function VaultBody({ initialProject = 0, xray = false, onToggleXray }) {
   );
 }
 
-export default function SystemsVaultModal({ open, onClose, initialProject = 0, xray = false, onToggleXray }) {
+export default function SystemsVaultModal({ open, onClose, initialProject = 0, onToggleXray }) {
   return (
     <ModalDialog open={open} onClose={onClose} labelledBy="vault-title" className="vault">
-      <VaultBody key={open ? `open-${initialProject}` : 'closed'} initialProject={initialProject} xray={xray} onToggleXray={onToggleXray} />
+      <VaultBody key={open ? `open-${initialProject}` : 'closed'} initialProject={initialProject} onToggleXray={onToggleXray} />
     </ModalDialog>
   );
 }

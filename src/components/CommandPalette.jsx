@@ -10,7 +10,7 @@ const TERM_HELP = [
   'Available commands:',
   '  whoami            Bio, role & current status',
   '  ls systems        List all 14 flagship systems (LIVE / CONF)',
-  '  open <query>      Launch Systems Vault to a system (e.g. open kairos, open 06)',
+  '  open <query>      Open the Control Room on a system (e.g. open kairos, open 06)',
   '  stack <query>     Inspect core stack & production usage (e.g. stack three)',
   '  cat education     Academic record & certifications',
   '  xray              Toggle GLSL Depth Elevation X-Ray shader',
@@ -74,7 +74,7 @@ export default function CommandPalette({
         id: 'act-xray',
         group: 'Actions',
         title: xray ? 'Disable Depth X-Ray Vision' : 'Enable Depth X-Ray Vision',
-        hint: 'Shortcut D · LiDAR contour & wireframe across 3D world & Vault',
+        hint: 'Shortcut D · LiDAR contour & wireframe across the 3D world',
         kbd: 'D',
         run: () => {
           onToggleXray();
@@ -84,7 +84,7 @@ export default function CommandPalette({
       {
         id: 'act-vault',
         group: 'Actions',
-        title: 'Open 3D Systems Vault (14 Systems)',
+        title: 'Open the Control Room (14 Systems)',
         hint: 'Interactive diorama rooms & architecture dossiers',
         kbd: 'V',
         run: () => {
@@ -255,7 +255,7 @@ export default function CommandPalette({
         const matched = projects[idx];
         push(header, {
           kind: 'accent',
-          text: `Opening Vault Room -> #${String(matched.id).padStart(2, '0')} ${matched.title}...`,
+          text: `Opening Control Room -> #${String(matched.id).padStart(2, '0')} ${matched.title}...`,
         });
         setTimeout(() => {
           closeAndReset();

@@ -13,7 +13,7 @@ export function initConsoleGreeting() {
 
   console.log('%c PARAMESWAR DAS // 3D WEBGL + EDGE SYSTEMS ', badge);
   console.log(
-    '%cEngineered with Three.js depth-projected worlds, custom GLSL shaders & PostFX.\nTry keyboard shortcuts: %cCmd/Ctrl+K%c Command Palette / Terminal  |  %cD%c Depth X-Ray Shader  |  %cV%c Systems Vault',
+    '%cEngineered with Three.js depth-projected worlds and custom GLSL shaders.\nTry keyboard shortcuts: %cCmd/Ctrl+K%c Command Palette / Terminal  |  %cD%c Depth X-Ray Shader  |  %cV%c Control Room',
     sub,
     key,
     sub,

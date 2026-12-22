@@ -42,7 +42,7 @@ export default function Navbar({
 
           <div className="flex items-center gap-1.5">
             <button type="button" onClick={() => onOpenVault?.(0)} className="vault-btn liquid hidden sm:inline-flex" aria-keyshortcuts="V">
-              Vault <kbd className="kbd">V</kbd>
+              Control Room <kbd className="kbd">V</kbd>
             </button>
             <a href="#schedule" className="btn btn-sm hidden md:inline-flex">
               Book a call

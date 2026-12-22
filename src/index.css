@@ -1300,3 +1300,13 @@ html.lg-refract .seg {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── The clear stretch between acts: the dive gets the whole screen ───── */
+.dive-gap { position: relative; height: 125svh; pointer-events: none; }
+.dive-cue {
+  position: sticky; top: calc(100svh - 5.5rem); margin: 0; text-align: center;
+  font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--paper); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
+}
+.dive-cue span { display: block; margin-bottom: 0.3rem; font-size: 0.66rem; color: var(--act, var(--amber)); }
+@media (max-width: 767px) { .dive-gap { height: 105svh; } }

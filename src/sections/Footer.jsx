@@ -8,7 +8,6 @@ const PHOTO_CREDITS = [
   { act: 'Act 03', name: 'Jonas Lee', url: 'https://unsplash.com/@1eemingwell' },
   { act: 'Act 04', name: 'Jannis Brandt', url: 'https://unsplash.com/@jannisbrandt' },
   { act: 'Act 05', name: 'JC Gellidon', url: 'https://unsplash.com/@jcgellidon' },
-  { act: 'Vault door', name: 'Alex Duffy', url: 'https://unsplash.com/@some_random_guy' },
 ];
 const utm = '?utm_source=parameswar_das_portfolio&utm_medium=referral';
 
