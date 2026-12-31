@@ -279,6 +279,7 @@ export function start({ canvas, pages, onReady, onInk, onLost, onBoat, onPlace }
   /* The welcome: a glide in over the dark sea, past "hello" in many languages. True while it lasts. */
   function greet(ms) {
     const { arrive, dusk } = places;
+    if (scrollY > 60) return finish(true); // the scrollbar, or a search in the page
     if (!welcome.start) {
       arrive.fetchAround(0, 1);
       const ready = water.words && water.solid.ready && water.card.ready && [0, 1, 2].every((i) => arrive.pictures.get(i)?.texture);

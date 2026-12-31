@@ -102,8 +102,8 @@ html:not(.world) .only-world {
 .welcome .skip-welcome {
   position: fixed;
   z-index: 20;
+  top: max(1.25rem, env(safe-area-inset-top));
   right: var(--pad);
-  bottom: max(var(--pad), env(safe-area-inset-bottom));
   display: block;
   min-height: 2.75rem;
   padding: 0 1.4rem;
@@ -471,6 +471,7 @@ html:not(.world) .last {
 
   .contact .stand {
     padding-top: 5.75rem;
+    padding-bottom: 4.25rem; /* Netlify's badge sits in this corner */
   }
   .contact .stand::before {
     background: linear-gradient(transparent 50%, rgb(20 12 28 / 0.6));
