@@ -32,6 +32,18 @@ npm run images     # remakes public/shots/ (needs Python with Pillow 11.3 or new
 
 ## Going online
 
-Netlify builds it with the settings in `netlify.toml`. Addresses from the earlier version (`#act-1` to `#act-5`) still lead to the right place.
+Each design has a branch and an address of its own. `main` is what Netlify builds for parameswardas.netlify.app; the others are put online by hand:
+
+| Branch | Address |
+| --- | --- |
+| `main` | [parameswardas.netlify.app](https://parameswardas.netlify.app/) |
+| `monument` | [parameswardas-monument.netlify.app](https://parameswardas-monument.netlify.app/) |
+
+```
+SITE_ORIGIN=https://parameswardas-monument.netlify.app npm run build
+netlify deploy --prod --no-build --dir dist --site parameswardas-monument.netlify.app
+```
+
+Netlify builds `main` with the settings in `netlify.toml`. Addresses from the earlier version (`#act-1` to `#act-5`) still lead to the right place.
 
 The typefaces are Stack Sans Notch and Atkinson Hyperlegible Next, both under the SIL Open Font License. The licences sit next to the fonts in `public/fonts/`.

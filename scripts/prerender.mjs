@@ -5,7 +5,11 @@
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { ORIGIN, notFound, person, render, routes } from '../dist-ssr/entry-server.js';
+import { ORIGIN as HOME, notFound, person, render, routes } from '../dist-ssr/entry-server.js';
+
+// A design being tried out at its own address: SITE_ORIGIN=https://… npm run build. Search engines are asked to skip it.
+const ORIGIN = process.env.SITE_ORIGIN || HOME;
+const trial = ORIGIN !== HOME;
 
 const DIST = 'dist';
 const template = readFileSync(join(DIST, 'index.html'), 'utf8');
@@ -26,6 +30,7 @@ const about = {
 
 function head(route) {
   const lines = [`<title>${esc(route.title)}</title>`, meta('name', 'description', route.description)];
+  if (trial) lines.push(meta('name', 'robots', 'noindex'));
   if (route.noindex) return [...lines, meta('name', 'robots', 'noindex')].join('\n    ');
   const url = ORIGIN + route.path;
   const picture = 'Three letters as tall as buildings, D, A and S, standing in the sea at dusk, with a lit door in the D. Beside them: Parameswar Das, full-stack developer. My work is inside.';
