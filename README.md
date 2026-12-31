@@ -1,16 +1,37 @@
-# React + Vite
+# Parameswar Das, portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The source of [parameswardas.netlify.app](https://parameswardas.netlify.app/): a walk through a 3D world and a page for each main project, built with React, Vite and Tailwind CSS, and saved as plain HTML before it goes online.
 
-Currently, two official plugins are available:
+## Running it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```
+npm install
+npm run dev        # http://localhost:3004
+npm run build      # makes dist/
+npm run preview    # serves dist/ the way it will be online
+npm run lint
+npm run images     # remakes public/shots/ (needs Python with Pillow 11.3 or newer)
+```
 
-## React Compiler
+`npm run build` runs three steps: Vite builds the site, Vite builds it again for Node, and `scripts/prerender.mjs` uses that to write every page into its own HTML file, along with `404.html`, `sitemap.xml` and `robots.txt`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Where things are
 
-## Expanding the ESLint configuration
+| Path | What's in it |
+| --- | --- |
+| `src/data/` | every word and figure on the site |
+| `src/routes.js` | the pages, their titles and descriptions |
+| `src/pages/`, `src/components/` | the pages, and pieces used more than once |
+| `src/world/` | the 3D walk behind the front page |
+| `src/styles/` | the look: `base`, then the walk, the project pages and the two contact windows |
+| `design/world/` | the Blender scenes the walk is rendered from |
+| `design/` | original captures and the share image, not deployed |
+| `public/` | files served as they are: the rendered world, fonts, captures, icons, résumé |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+[DESIGN.md](DESIGN.md) explains the design and how to add to it.
+
+## Going online
+
+Netlify builds it with the settings in `netlify.toml`. Addresses from the earlier version (`#act-1` to `#act-5`) still lead to the right place.
+
+The typefaces are Stack Sans Notch and Atkinson Hyperlegible Next, both under the SIL Open Font License. The licences sit next to the fonts in `public/fonts/`.

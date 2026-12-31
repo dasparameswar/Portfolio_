@@ -1,0 +1,128 @@
+{
+  "kai-letter": {
+    "width": 2560,
+    "height": 998,
+    "widths": [
+      800,
+      1400,
+      2560
+    ]
+  },
+  "kai-letter-phone": {
+    "width": 1170,
+    "height": 2136,
+    "widths": [
+      400,
+      780,
+      1170
+    ]
+  },
+  "aurora-log": {
+    "width": 1880,
+    "height": 1148,
+    "widths": [
+      760,
+      1200,
+      1880
+    ]
+  },
+  "aurora-log-phone": {
+    "width": 1098,
+    "height": 1734,
+    "widths": [
+      400,
+      740,
+      1098
+    ]
+  },
+  "aurora-role": {
+    "width": 1824,
+    "height": 288,
+    "widths": [
+      800,
+      1200,
+      1824
+    ]
+  },
+  "aurora-role-phone": {
+    "width": 1170,
+    "height": 537,
+    "widths": [
+      400,
+      780,
+      1170
+    ]
+  },
+  "wanderly-plan": {
+    "width": 1660,
+    "height": 1098,
+    "widths": [
+      664,
+      1100,
+      1660
+    ]
+  },
+  "wanderly-plan-phone": {
+    "width": 1050,
+    "height": 1317,
+    "widths": [
+      360,
+      700,
+      1050
+    ]
+  },
+  "wanderly-budget": {
+    "width": 1660,
+    "height": 1245,
+    "widths": [
+      664,
+      1100,
+      1660
+    ]
+  },
+  "wanderly-budget-phone": {
+    "width": 1050,
+    "height": 2214,
+    "widths": [
+      360,
+      700,
+      1050
+    ]
+  },
+  "wanderly-days": {
+    "width": 1660,
+    "height": 1800,
+    "widths": [
+      664,
+      1100,
+      1660
+    ]
+  },
+  "wanderly-days-phone": {
+    "width": 1050,
+    "height": 2520,
+    "widths": [
+      360,
+      700,
+      1050
+    ]
+  },
+  "cohors-proof": {
+    "width": 2400,
+    "height": 1065,
+    "widths": [
+      960,
+      1500,
+      2400
+    ]
+  },
+  "cohors-proof-phone": {
+    "width": 1050,
+    "height": 2913,
+    "widths": [
+      360,
+      700,
+      1050
+    ]
+  }
+}

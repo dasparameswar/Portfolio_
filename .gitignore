@@ -30,3 +30,6 @@ dist-preview/
 .netlify
 scripts/scan-previews/
 __pycache__/
+design/world/assets/
+design/world/out/
+design/options/blender/tex/

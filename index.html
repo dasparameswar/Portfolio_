@@ -2,67 +2,37 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Parameswar Das — Full-Stack Developer</title>
-    <meta
-      name="description"
-      content="Full-stack developer in Hyderabad building fast, AI-powered web and mobile products with React, React Native and Node.js. Available for freelance and contract work."
-    />
-    <link rel="canonical" href="https://parameswardas.netlify.app/" />
+    <!-- scripts/prerender.mjs replaces this block on every page. The words are in src/routes.js. -->
+    <!--head--><title>Parameswar Das</title><!--/head-->
 
-    <!-- Brand: P/D monogram (favicon set + manifest) -->
+    <!-- Where it can be shown, the page is a walk through a 3D world (src/world/); elsewhere it is a set of stills -->
+    <script>
+      if (window.WebGL2RenderingContext && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        document.documentElement.className = 'world';
+        // the welcome plays once a visit, at the front door, or whenever it's asked for (/?hello)
+        try {
+          if (location.pathname === '/' && !location.hash && (!sessionStorage.getItem('greeted') || location.search === '?hello')) document.documentElement.classList.add('welcome');
+        } catch {}
+      }
+    </script>
+
+    <!-- The two typefaces, asked for early so the headline is right from the first paint -->
+    <link rel="preload" href="/fonts/stack-sans-notch.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Brand: the P/D monogram -->
     <link rel="icon" href="/favicon/favicon.ico" sizes="16x16 32x32 48x48" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon/favicon-48x48.png" />
     <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png" />
-    <link rel="mask-icon" href="/favicon/safari-pinned-tab.svg" color="#E8C476" />
+    <link rel="mask-icon" href="/favicon/safari-pinned-tab.svg" color="#0A0E19" />
     <link rel="manifest" href="/favicon/site.webmanifest" />
-    <meta name="theme-color" content="#07090F" />
-    <meta name="msapplication-TileColor" content="#07090F" />
-    <meta name="msapplication-TileImage" content="/favicon/mstile-150x150.png" />
-
-    <!-- Self-hosted so the first paint never waits on a font CDN -->
-    <link
-      rel="preload"
-      href="/fonts/archivo-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://parameswardas.netlify.app/" />
-    <meta property="og:title" content="Parameswar Das | Full-Stack, 3D WebGL &amp; Edge Infrastructure Engineer" />
-    <meta property="og:description" content="From a study desk in Odisha to production 3D WebGL, mobile, desktop IDE and edge AI systems." />
-    <meta property="og:image" content="https://parameswardas.netlify.app/social/og-image-1200x630.png" />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Parameswar Das, silver P/D with a gold slash on black optical glass" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Parameswar Das | Full-Stack, 3D WebGL &amp; Edge Infrastructure Engineer" />
-    <meta name="twitter:description" content="From a study desk in Odisha to production 3D WebGL, mobile, desktop IDE and edge AI systems." />
-    <meta name="twitter:image" content="https://parameswardas.netlify.app/social/twitter-card-1200x600.png" />
-    <meta name="twitter:image:alt" content="Parameswar Das, silver P/D with a gold slash on black optical glass" />
-
-    <script>
-      // Set the theme before first paint so there is no light/dark flash.
-      (function () {
-        try {
-          var saved = localStorage.getItem('theme');
-          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
-          document.documentElement.setAttribute('data-theme', theme);
-        } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
-      })();
-    </script>
+    <meta name="theme-color" content="#0A0E19" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!--app--></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

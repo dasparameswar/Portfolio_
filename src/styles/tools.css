@@ -1,0 +1,138 @@
+/* The two windows on the contact page: a rough price, and a time to talk. */
+.window {
+  width: min(66rem, 100vw - 1.5rem);
+  max-height: min(92dvh, 56rem);
+  margin: auto;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: clamp(1.25rem, 2.2vw, 2rem);
+  background: #10162588;
+  background: #101625;
+  color: var(--light);
+  text-align: left;
+}
+.window::backdrop {
+  background: rgb(16 9 22 / 0.62);
+  backdrop-filter: blur(6px);
+}
+.window-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.window h2 {
+  font-size: clamp(1.9rem, 3.6vw, 3.2rem);
+}
+.close,
+.plain {
+  min-height: 2.75rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.tool {
+  display: grid;
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+.tool-ask {
+  display: grid;
+  gap: 1.6rem;
+}
+.tool legend {
+  font: 620 1.3rem/1.2 var(--display);
+  letter-spacing: -0.025em;
+}
+.picks {
+  display: grid;
+  gap: 0 1.5rem;
+  margin-top: 0.4rem;
+}
+.picks-tight {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+.pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.pick input {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  margin-top: 0.1rem;
+}
+.pick b {
+  font-weight: 600;
+}
+.pick span span {
+  display: block;
+  color: var(--mist);
+  font-size: 1rem;
+}
+.pick:hover b {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.pick:has(:checked) b {
+  color: var(--lamp);
+}
+
+.tool-answer {
+  padding: clamp(1.1rem, 2.2vw, 1.75rem);
+  border-radius: 1.25rem;
+  background: rgb(255 255 255 / 0.07);
+}
+.tool-answer > * + * {
+  margin-top: 1.1rem;
+}
+.tool output {
+  display: grid;
+  gap: 0.35rem;
+}
+.tool-figure {
+  color: var(--lamp);
+  font: 620 clamp(1.7rem, 2.6vw, 2.3rem) / 1.12 var(--display);
+  letter-spacing: -0.035em;
+}
+.working {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--mist);
+}
+.tool-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  font-weight: 600;
+}
+.tool-next a:not(.pill) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+@media (min-width: 48rem) {
+  .picks:not(.picks-tight) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 60rem) {
+  .tool {
+    grid-template-columns: 7fr 5fr;
+    gap: 2.5rem;
+  }
+  .tool-answer {
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
+}

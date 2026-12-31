@@ -1,8 +1,8 @@
 {
   "name": "Parameswar Das",
   "short_name": "P/D",
-  "theme_color": "#07090F",
-  "background_color": "#07090F",
+  "theme_color": "#0A0E19",
+  "background_color": "#0A0E19",
   "display": "standalone",
   "start_url": "/",
   "scope": "/",

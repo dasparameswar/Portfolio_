@@ -1,0 +1,607 @@
+/*
+ * The walk through the letters. With the world (html.world) the camera is one fixed canvas behind a
+ * page that scrolls normally; each .rest is a place it stands still and each .walk is the way there.
+ * Without it, the walks close up and every .rest shows its own still picture.
+ * --near is 1 when the camera has arrived at a rest and 0 when it is elsewhere.
+ */
+.view {
+  display: none;
+}
+.world .view {
+  position: fixed;
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100lvh;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.awake .view {
+  opacity: 1;
+}
+.welcome .view {
+  transition-duration: 0.12s;
+}
+
+.rest {
+  position: relative;
+  isolation: isolate;
+}
+.still {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background: var(--night);
+}
+.still img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.walk {
+  height: 0;
+}
+
+.world .rest {
+  --near: 0; /* until the camera says otherwise */
+  z-index: 1;
+}
+.world .walk {
+  height: calc(var(--long) * 100lvh);
+}
+.world .rest:not(.hero) .still {
+  display: none;
+}
+.world .hero .still {
+  position: fixed;
+  height: 100lvh;
+}
+.world .hero {
+  --near: 1;
+  z-index: 0;
+}
+.awake .hero .still {
+  visibility: hidden;
+  transition: visibility 0s 0.8s;
+}
+
+/* ---- The welcome: only the sea and the greetings, then the words come with the light ---- */
+.night,
+.skip-welcome,
+html:not(.world) .only-world {
+  display: none;
+}
+.welcome .night {
+  display: block;
+}
+.welcome .hero .still:not(.night) {
+  visibility: hidden;
+}
+.world .top {
+  transition:
+    color 0.4s,
+    opacity 1.1s 0.35s;
+}
+.world .hero .words > * {
+  transition:
+    opacity 1.1s 0.5s,
+    translate 1.4s 0.5s var(--ease);
+}
+.welcome .top,
+.welcome .hero .words > * {
+  opacity: 0;
+  transition: none;
+}
+.welcome .hero .words > * {
+  translate: 0 1.5rem;
+}
+.welcome .hero .stand::before {
+  opacity: 0;
+}
+.welcome .skip-welcome {
+  position: fixed;
+  z-index: 20;
+  right: var(--pad);
+  bottom: max(var(--pad), env(safe-area-inset-bottom));
+  display: block;
+  min-height: 2.75rem;
+  padding: 0 1.4rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  font-weight: 600;
+}
+.skip-welcome:hover {
+  background: rgb(255 255 255 / 0.24);
+}
+
+/* A rest stays for a while before the next walk begins. */
+.stand {
+  position: relative;
+  display: grid;
+  height: 100svh;
+  min-height: 34rem;
+  padding: 6rem var(--pad) var(--pad);
+}
+.world :is(.project, .about, .boats) {
+  height: 165svh;
+}
+.world .contact {
+  height: 135svh;
+}
+.world :is(.project, .about, .boats, .contact) .stand {
+  position: sticky;
+  top: 0;
+}
+.world .stand > *,
+.world .stand::before {
+  opacity: var(--near, 1);
+}
+/* the shade belongs to the view, not to the page that slides over it */
+.world .stand::before {
+  position: fixed;
+  height: 100lvh;
+}
+.diving .stand > *,
+.diving .stand::before,
+.diving .top {
+  opacity: 0 !important;
+  transition: opacity 0.25s;
+}
+
+/* Shade under the words, only where they stand. */
+.stand::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.words-left .stand::before {
+  background: linear-gradient(90deg, rgb(8 10 18 / 0.78), rgb(8 10 18 / 0.5) 30%, transparent 52%);
+}
+.words-right .stand::before {
+  background: linear-gradient(270deg, rgb(8 10 18 / 0.78), rgb(8 10 18 / 0.5) 30%, transparent 52%);
+}
+.hero .stand::before {
+  background: radial-gradient(60% 70% at 100% 100%, rgb(9 18 44 / 0.5), transparent);
+}
+
+/* ---- Words ---- */
+.words {
+  align-self: center;
+  width: min(33vw, 32rem);
+}
+.words > * + * {
+  margin-top: 1.25rem;
+}
+.words .ways {
+  margin-top: 1.9rem;
+}
+.words p {
+  font-size: clamp(1.15rem, 1.35vw, 1.55rem);
+  line-height: 1.42;
+}
+.words .ways {
+  font-size: 1.125rem;
+}
+.words h2 {
+  font-size: clamp(3rem, 5.4vw, 6.75rem);
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+}
+.words-right .words {
+  justify-self: end;
+}
+
+.hero .words {
+  align-self: end;
+  justify-self: end;
+  width: min(28.4vw, 36rem);
+  padding-bottom: 1vw;
+}
+.hero h1 {
+  font-size: clamp(2.6rem, 5vw, 6.6rem);
+  letter-spacing: -0.045em;
+  line-height: 0.93;
+}
+
+.hero h1 span {
+  display: block;
+  margin-bottom: 0.3em;
+  font-size: 0.46em;
+  letter-spacing: -0.03em;
+}
+.boats .words p + p {
+  color: var(--lamp);
+  font-weight: 600;
+}
+
+.about .words {
+  width: min(38vw, 37rem);
+}
+.about .words p + p {
+  margin-top: 0.95rem;
+}
+.about .words p:not(:nth-child(2)) {
+  color: #dde2ee;
+  font-size: clamp(1.05rem, 1.15vw, 1.3rem);
+}
+
+/* ---- Longer lists, on a dark sheet that slides up over the view ---- */
+.reading {
+  padding: 26svh var(--pad) 22svh;
+}
+.sheet {
+  max-width: 74rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 4rem);
+  border: 1px solid var(--line);
+  border-radius: clamp(1.25rem, 2.2vw, 2.25rem);
+  background: rgb(9 12 21 / 0.8);
+}
+.world .sheet {
+  opacity: var(--near, 1);
+}
+@media (hover: hover) and (min-width: 64rem) {
+  .sheet {
+    background: rgb(9 12 21 / 0.66);
+    backdrop-filter: blur(22px) saturate(1.3);
+  }
+}
+.sheet h2 {
+  font-size: clamp(2.75rem, 5.4vw, 6rem);
+  letter-spacing: -0.045em;
+}
+.group {
+  margin-top: clamp(2.25rem, 4vw, 3.75rem);
+}
+.group h3 {
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--lamp);
+  font-size: clamp(1.35rem, 1.7vw, 1.75rem);
+}
+.group h4 {
+  font-size: 1.375rem;
+  line-height: 1.15;
+}
+.with {
+  color: var(--mist);
+}
+.rows > li {
+  display: grid;
+  gap: 0.3rem 2rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.09);
+}
+.rows > li:last-child {
+  border: 0;
+}
+.entries {
+  display: grid;
+  gap: 2rem 3rem;
+  margin-top: 1.75rem;
+}
+.entries ul {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+@media (min-width: 56rem) {
+  .rows > li {
+    grid-template-columns: 4fr 7fr 4fr;
+    align-items: baseline;
+  }
+  .entries {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---- Sunrise: dark writing in the sky, light writing on the water ---- */
+.contact .stand {
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  padding-top: clamp(5.5rem, 13svh, 9rem);
+  text-align: center;
+}
+.contact .stand::before {
+  background: linear-gradient(transparent 62%, rgb(24 14 30 / 0.62));
+}
+.hello {
+  color: var(--stone);
+}
+.hello h2 {
+  font-size: clamp(2.9rem, 6.2vw, 8rem);
+  letter-spacing: -0.05em;
+  line-height: 0.94;
+}
+.email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 1.1rem;
+  margin-top: clamp(0.9rem, 1.6vw, 1.6rem);
+}
+.email a {
+  font: 620 clamp(1.45rem, 2.3vw, 2.6rem) / 1.2 var(--display);
+  letter-spacing: -0.03em;
+}
+.email button {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  font-weight: 650;
+}
+.email button:hover {
+  background: var(--stone);
+  color: #fff;
+}
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+}
+.ways-in {
+  grid-row: 3;
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.quiet {
+  background: rgb(20 14 26 / 0.55);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.75);
+  color: #fff;
+}
+.quiet:hover {
+  color: var(--stone);
+}
+.channels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.75rem;
+  font-weight: 600;
+}
+.channels a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.last {
+  display: grid;
+  align-items: end;
+  min-height: 100svh;
+}
+.last footer p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+}
+.last footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  padding: 1.75rem var(--pad);
+  font-weight: 600;
+  text-shadow: 0 1px 12px rgb(20 10 26 / 0.55);
+}
+html:not(.world) .last {
+  min-height: 0;
+}
+
+/* ---- Tall windows: the picture above, the words below ---- */
+@media (max-aspect-ratio: 21/20) {
+  .still img {
+    object-position: 50% 10%;
+  }
+  .stand {
+    padding-top: 5rem;
+    padding-bottom: calc(var(--pad) + 1.25rem);
+  }
+  .words,
+  .hero .words,
+  .about .words,
+  .words-right .words {
+    align-self: end;
+    justify-self: start;
+    width: min(100%, 38rem);
+    padding: 0;
+  }
+  .words > * + * {
+    margin-top: 0.75rem;
+  }
+  .words .ways {
+    margin-top: 1.15rem;
+  }
+  .words h2 {
+    font-size: clamp(2.6rem, 12vw, 5rem);
+  }
+  .words-left .stand::before,
+  .words-right .stand::before {
+    background: linear-gradient(transparent 44%, rgb(8 10 18 / 0.82) 72%);
+  }
+
+  .hero .words {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+  .hero h1 {
+    margin-top: 2.5svh;
+    font-size: clamp(2.9rem, 16vw, 8rem);
+  }
+  .hero h1 + p {
+    margin-top: auto;
+    font-weight: 600;
+    text-shadow: 0 1px 14px rgb(8 12 26 / 0.7);
+  }
+  .hero .stand::before {
+    background: linear-gradient(rgb(20 40 90 / 0.28), transparent 40%);
+  }
+
+  .about .words h2 {
+    font-size: clamp(2.2rem, 10.2vw, 5rem);
+  }
+  /* here the water has to stay clear */
+  .boats .words {
+    align-self: start;
+    padding-top: 1.5svh;
+  }
+  .boats .stand::before {
+    background: linear-gradient(rgb(16 14 34 / 0.72), transparent 46%);
+  }
+  .about .words p:nth-child(n + 3) {
+    font-size: 1.0625rem;
+  }
+  .about .stand::before {
+    background: linear-gradient(transparent 32%, rgb(8 10 18 / 0.86) 60%);
+  }
+
+  .contact .stand {
+    padding-top: 5.75rem;
+  }
+  .contact .stand::before {
+    background: linear-gradient(transparent 50%, rgb(20 12 28 / 0.6));
+  }
+  .hello h2 {
+    font-size: clamp(2.75rem, 12.6vw, 6rem);
+  }
+}
+@media (max-width: 30rem) {
+  .top nav {
+    gap: 0.8rem;
+  }
+  .tools {
+    gap: 0.5rem;
+  }
+  .tools .pill {
+    min-height: 3rem;
+    padding: 0 0.95rem;
+    font-size: 1rem;
+  }
+  .ways-in {
+    gap: 0.5rem;
+  }
+  .channels {
+    gap: 0 0.85rem;
+    font-size: 1rem;
+  }
+  .hours {
+    max-width: 19rem;
+    font-size: 1rem;
+  }
+}
+
+/* ---- A phone on its side: very little height ---- */
+@media (max-height: 30rem) and (min-aspect-ratio: 21/20) {
+  .stand {
+    min-height: 0;
+    padding-top: 3.75rem;
+    padding-bottom: 1rem;
+  }
+  .words,
+  .hero .words,
+  .about .words {
+    width: min(37vw, 24rem);
+  }
+  .words > * + * {
+    margin-top: 0.5rem;
+  }
+  .words .ways {
+    margin-top: 0.8rem;
+  }
+  .words h2 {
+    font-size: 2.1rem;
+  }
+  .words p,
+  .about .words p:not(:nth-child(2)) {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .about .words p:last-child {
+    display: none;
+  }
+  .pill {
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+  }
+  .contact .stand {
+    padding-top: 3.25rem;
+  }
+  .hello h2 {
+    font-size: 2.1rem;
+  }
+  .email {
+    margin-top: 0.25rem;
+  }
+  .ways-in {
+    gap: 0.25rem;
+  }
+  .hours {
+    display: none;
+  }
+}
+
+/* ---- The smallest phones ---- */
+@media (max-height: 40rem) and (max-aspect-ratio: 21/20) {
+  .stand {
+    min-height: 0;
+    padding-top: 4rem;
+    padding-bottom: 1.25rem;
+  }
+  .words h2,
+  .about .words h2 {
+    font-size: 2rem;
+  }
+  .words p,
+  .about .words p:nth-child(n) {
+    font-size: 1rem;
+    line-height: 1.32;
+  }
+  .words > * + *,
+  .about .words p + p {
+    margin-top: 0.5rem;
+  }
+  .words .ways {
+    margin-top: 0.75rem;
+  }
+  .words .pill {
+    min-height: 2.75rem;
+  }
+  .contact .stand {
+    padding-top: 4.5rem;
+  }
+  .hello h2 {
+    font-size: 2.2rem;
+  }
+  .email {
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+  .email a {
+    font-size: 1.15rem;
+  }
+  .email button {
+    padding: 0 0.8rem;
+  }
+  .tools .pill {
+    padding: 0 0.7rem;
+  }
+}
+@media (max-width: 21.5rem) {
+  .top nav {
+    gap: 0.6rem;
+  }
+}
